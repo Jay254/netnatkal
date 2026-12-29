@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
-import AppFrame from "@/components/AppFrame";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Natnate Limited",
+  title: "Natnate Limited: fresh eggs",
+  description: "Fresh eggs by the crate from our farm in Chematich, near Kitale.",
   icons: "/favicon.svg",
 };
 
@@ -18,9 +18,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={inter.variable}>
       <body>
-        <div id="root">
-          <AppFrame>{children}</AppFrame>
-        </div>
+        <div id="root">{children}</div>
       </body>
     </html>
   );

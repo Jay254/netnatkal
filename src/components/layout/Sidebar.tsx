@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Link, useLocation } from "@/lib/router";
 import { LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
-import { useAuth } from "@/context/AuthContext";
+import { useStaff } from "@/context/session";
 import FarmMark from "@/components/FarmMark";
-import { NAVIGATION, ROLE_LABELS, findActiveItem } from "./navigation";
+import { ROLE_LABELS, findActiveItem, navigationFor } from "./navigation";
 
 interface SidebarProps {
   collapsed: boolean;
@@ -14,9 +14,9 @@ interface SidebarProps {
 const initialsOf = (name: string) =>
   name.split(/\s+/).filter(Boolean).map((n) => n[0]).join("").slice(0, 2).toUpperCase() || "U";
 
-/** Brand-header sidebar with grouped nav (desktop) and a bottom tab bar with a "More" drawer (mobile). */
+/** Brand-header sidebar (desktop) and a bottom tab bar with a "More" drawer (mobile). */
 function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
-  const { user } = useAuth();
+  const { user } = useStaff();
   const location = useLocation();
   // When collapsed, hovering the rail temporarily expands it as an overlay.
   const [peek, setPeek] = useState(false);
@@ -24,9 +24,8 @@ function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
 
   if (!user) return null;
 
-  const sections = NAVIGATION;
-  const allItems = sections.flatMap((s) => s.items);
-  const active = findActiveItem(sections, location.pathname);
+  const allItems = navigationFor(user.role);
+  const active = findActiveItem(allItems, location.pathname);
   const name = user.name || "User";
 
   // Mobile: up to 4 tabs, plus "More" when there are extra items.
@@ -74,12 +73,7 @@ function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
           </div>
 
           <nav className="nav-scroll" aria-label="Main">
-            {sections.map((section, idx) => (
-              <div className="nav-group" key={section.title ?? `section-${idx}`}>
-                {section.title && <div className="nav-group-label">{section.title.toUpperCase()}</div>}
-                {section.items.map((item) => navLink(item))}
-              </div>
-            ))}
+            <div className="nav-group">{allItems.map((item) => navLink(item))}</div>
           </nav>
 
           <div className="sidebar-foot">
@@ -92,7 +86,7 @@ function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
             </div>
             <button onClick={onSignOut} className="sidebar-logout-btn" title="Sign out">
               <LogOut size={15} />
-              <span>Sign Out</span>
+              <span>Sign out</span>
             </button>
           </div>
         </div>
@@ -143,12 +137,7 @@ function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
               </button>
             </div>
             <nav className="nav-drawer-body">
-              {sections.map((section, idx) => (
-                <div className="nav-group" key={section.title ?? `section-${idx}`}>
-                  {section.title && <div className="nav-group-label">{section.title.toUpperCase()}</div>}
-                  {section.items.map((item) => navLink(item, () => setMoreOpen(false)))}
-                </div>
-              ))}
+              <div className="nav-group">{allItems.filter((item) => !tabs.includes(item)).map((item) => navLink(item, () => setMoreOpen(false)))}</div>
             </nav>
             <div className="nav-drawer-foot">
               <button

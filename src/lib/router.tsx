@@ -30,7 +30,7 @@ export function useLocation() {
   return { pathname, state };
 }
 
-/** Moves the pending state into the new history entry, so refresh and back/forward keep it. Used once, in AppFrame. */
+/** Moves the pending state into the new history entry, so refresh and back/forward keep it. Used once per side, in its frame. */
 export function useCommitLocationState() {
   const pathname = usePathname();
   useIsomorphicLayoutEffect(() => {
@@ -40,7 +40,7 @@ export function useCommitLocationState() {
   }, [pathname]);
 }
 
-/** The page is scrolled to the top by AppFrame when the path changes, not by Next, so query changes don't scroll. */
+/** The page is scrolled to the top by usePageFrame when the path changes, not by Next, so query changes don't scroll. */
 export function useNavigate() {
   const router = useRouter();
   return useCallback(

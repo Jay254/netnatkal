@@ -42,7 +42,7 @@ export function SortHeader<K extends string>({ label, k, sort, onSort }: { label
       type="button"
       className={`dt-sort${on ? " on" : ""}`}
       onClick={() => onSort(k)}
-      aria-sort={on ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+      aria-pressed={on}
     >
       {label}
       {on ? sort.dir === "asc" ? <ArrowUp size={12} /> : <ArrowDown size={12} /> : <ArrowUpDown size={12} style={{ opacity: 0.4 }} />}

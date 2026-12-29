@@ -6,7 +6,7 @@ interface LoaderProps extends HTMLAttributes<HTMLDivElement> {
   subtitle?: string;
   size?: "xs" | "sm" | "md" | "lg";
   showText?: boolean;
-  /** Paint every spoke one colour (defaults to the current text colour at size "xs", for buttons). */
+  /** Defaults to the current text colour at size "xs" (for buttons), otherwise to --loader. */
   color?: string;
 }
 
