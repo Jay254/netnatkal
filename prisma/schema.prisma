@@ -1,3 +1,6 @@
+// Eggs are whole eggs and money is whole shillings: use Int, never Float.
+// Change this file, then run `npm run db:migrate:new` to record the change as a migration.
+
 generator client {
   provider        = "prisma-client-js"
   // Load `include`d relations in one SQL query instead of one round trip per relation.
@@ -10,52 +13,342 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+// ── People ─────────────────────────────────────────────────────────────────────
+
 enum Role {
   owner
   manager
   worker
 }
 
-/// Someone who can sign in.
-model User {
-  id        String   @id @default(cuid())
-  name      String
-  email     String   @unique // lower case
-  phone     String?  @unique // 07XXXXXXXX / 01XXXXXXXX
-  password  String
-  role      Role     @default(worker)
-  active    Boolean  @default(true)
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+/// Someone who works on the farm. Only the owner creates these; customers are a separate table on purpose.
+model Staff {
+  id                 String   @id @default(cuid())
+  name               String
+  email              String?  @unique // lower case
+  phone              String?  @unique // 07XXXXXXXX / 01XXXXXXXX
+  password           String
+  role               Role     @default(worker)
+  active             Boolean  @default(true)
+  mustChangePassword Boolean  @default(false) @map("must_change_password") // set when the owner chose the password
+  demo               Boolean  @default(false)
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
 
+  sessions       StaffSession[]
   passwordResets PasswordReset[]
+  prices         Price[]
+  countingModes  CountingMode[]
+  flockEvents    FlockEvent[]    @relation("enteredBy")
+  flockVoids     FlockEvent[]    @relation("voidedBy")
 
-  @@map("users")
+  eggEntries   EggMovement[] @relation("eggEntries")
+  eggVoids     EggMovement[] @relation("eggVoids")
+  eggApprovals EggMovement[] @relation("eggApprovals")
+  collected    Collection[]  @relation("collector")
+
+  @@map("staff")
+}
+
+/// A signed-in phone or computer. The id is a hash of the cookie, so this table can't be used to sign in.
+model StaffSession {
+  id        String   @id
+  staffId   String   @map("staff_id")
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([staffId])
+  @@map("staff_sessions")
 }
 
 model PasswordReset {
   id        String    @id @default(cuid())
-  userId    String    @map("user_id")
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  staffId   String    @map("staff_id")
+  staff     Staff     @relation(fields: [staffId], references: [id], onDelete: Cascade)
   codeHash  String    @map("code_hash")
   expiresAt DateTime  @map("expires_at")
   usedAt    DateTime? @map("used_at")
   createdAt DateTime  @default(now()) @map("created_at")
 
-  @@index([userId, createdAt])
+  @@index([staffId, createdAt])
   @@map("password_resets")
 }
 
-/// Who did what, and when.
+enum CustomerType {
+  individual
+  shop
+  hotel
+  reseller
+}
+
+/// A buyer. Walk-ins can exist here without an account.
+model Customer {
+  id        String       @id @default(cuid())
+  name      String
+  phone     String? // not unique: an account's number is unproven, so staff link it to older records by hand
+  type      CustomerType @default(individual)
+  demo      Boolean      @default(false)
+  createdAt DateTime     @default(now()) @map("created_at")
+  updatedAt DateTime     @updatedAt @map("updated_at")
+
+  account CustomerAccount?
+
+  @@index([phone])
+  @@map("customers")
+}
+
+/// Sign-in for a customer: phone + PIN.
+model CustomerAccount {
+  id                String   @id @default(cuid())
+  customerId        String   @unique @map("customer_id")
+  customer          Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  phone             String   @unique
+  pinHash           String   @map("pin_hash")
+  active            Boolean  @default(true)
+  privacyAcceptedAt DateTime @map("privacy_accepted_at")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  sessions CustomerSession[]
+
+  @@map("customer_accounts")
+}
+
+model CustomerSession {
+  id        String          @id
+  accountId String          @map("account_id")
+  account   CustomerAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  expiresAt DateTime        @map("expires_at")
+  createdAt DateTime        @default(now()) @map("created_at")
+
+  @@index([accountId])
+  @@map("customer_sessions")
+}
+
+// ── Farm ───────────────────────────────────────────────────────────────────────
+
+model FlockGroup {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  note      String?
+  active    Boolean  @default(true)
+  demo      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  events      FlockEvent[]
+  collections Collection[]
+
+  @@map("flock_groups")
+}
+
+enum PlaceKind {
+  cage_row
+  floor_pen
+}
+
+enum Side {
+  left
+  right
+}
+
+/// Where birds live: one cage row on one side, or one open pen.
+model Place {
+  id        String    @id @default(cuid())
+  kind      PlaceKind
+  house     String // "Group A cages"
+  side      Side? // cage rows only
+  row       Int? // cage rows only, 1 = top
+  active    Boolean   @default(true)
+  demo      Boolean   @default(false)
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  events      FlockEvent[] @relation("place")
+  arrivedVia  FlockEvent[] @relation("toPlace")
+  collections Collection[]
+
+  @@index([house])
+  @@map("places")
+}
+
+enum FlockEventType {
+  count // a head count: from here on the place holds exactly `birds`
+  arrival
+  move // from place to toPlace
+  death
+  cull
+  status // started or stopped laying
+}
+
+enum Laying {
+  not_laying
+  laying
+  stopped
+}
+
+/// The flock's history. Head counts and laying status are worked out by replaying it in order of `happenedAt`,
+/// so a late entry lands in the right place and nothing is overwritten. Mistakes are voided, not deleted.
+model FlockEvent {
+  id          String         @id // made on the phone, so sending an entry twice saves it once
+  groupId     String         @map("group_id")
+  group       FlockGroup     @relation(fields: [groupId], references: [id])
+  type        FlockEventType
+  placeId     String         @map("place_id")
+  place       Place          @relation("place", fields: [placeId], references: [id])
+  toPlaceId   String?        @map("to_place_id")
+  toPlace     Place?         @relation("toPlace", fields: [toPlaceId], references: [id])
+  birds       Int?
+  provisional Boolean        @default(false) // counts only: not confirmed yet
+  laying      Laying?
+  note        String?
+  demo        Boolean        @default(false)
+  happenedAt  DateTime       @map("happened_at")
+  enteredAt   DateTime       @default(now()) @map("entered_at")
+  enteredById String?        @map("entered_by_id")
+  enteredBy   Staff?         @relation("enteredBy", fields: [enteredById], references: [id])
+  voidedAt    DateTime?      @map("voided_at")
+  voidedById  String?        @map("voided_by_id")
+  voidedBy    Staff?         @relation("voidedBy", fields: [voidedById], references: [id])
+  voidReason  String?        @map("void_reason")
+
+  @@index([groupId, happenedAt])
+  @@map("flock_events")
+}
+
+// ── Eggs ───────────────────────────────────────────────────────────────────────
+
+enum EggMovementType {
+  collected // good eggs brought to the store
+  broken // broken or gone bad in the store
+  gift
+  home_use
+  count // the store was counted: from here on it holds exactly `counted`
+}
+
+enum Approval {
+  pending
+  approved
+  declined // the eggs are gone all the same
+}
+
+/// Every egg in or out of the store, one line each. The stock is worked out by replaying the lines in order of
+/// `happenedAt`; no stock figure is stored. A count's difference is worked out too, so a late entry explains it
+/// instead of being subtracted twice. Mistakes are voided, not deleted.
+model EggMovement {
+  id             String          @id // made on the phone, so sending an entry twice saves it once
+  type           EggMovementType
+  eggs           Int? // + in, - out; empty for a count
+  counted        Int? // counts only
+  reason         String?
+  note           String?
+  recipient      String? // gifts only
+  value          Int? // gifts only: shillings at the price of that moment, empty if none was set
+  approval       Approval? // gifts only
+  approvedById   String?         @map("approved_by_id")
+  approvedBy     Staff?          @relation("eggApprovals", fields: [approvedById], references: [id])
+  approvedAt     DateTime?       @map("approved_at")
+  approvalNote   String?         @map("approval_note")
+  overrideReason String?         @map("override_reason") // the owner let the stock go below zero
+  demo           Boolean         @default(false)
+  happenedAt     DateTime        @map("happened_at")
+  enteredAt      DateTime        @default(now()) @map("entered_at")
+  enteredById    String?         @map("entered_by_id")
+  enteredBy      Staff?          @relation("eggEntries", fields: [enteredById], references: [id])
+  voidedAt       DateTime?       @map("voided_at")
+  voidedById     String?         @map("voided_by_id")
+  voidedBy       Staff?          @relation("eggVoids", fields: [voidedById], references: [id])
+  voidReason     String?         @map("void_reason")
+
+  collection Collection?
+
+  @@index([happenedAt])
+  @@index([type, happenedAt])
+  @@map("egg_movements")
+}
+
+enum CollectionSession {
+  morning
+  afternoon
+}
+
+/// What was picked up in one round. Eggs broken here never entered the store. `groupId` is empty while eggs are counted
+/// for the whole farm; such a total is never split between groups.
+model Collection {
+  id            String            @id // the same id as its movement
+  movement      EggMovement       @relation(fields: [id], references: [id], onDelete: Cascade)
+  session       CollectionSession
+  good          Int
+  broken        Int
+  groupId       String?           @map("group_id")
+  group         FlockGroup?       @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  placeId       String?           @map("place_id")
+  place         Place?            @relation(fields: [placeId], references: [id], onDelete: Restrict)
+  collectedById String?           @map("collected_by_id")
+  collectedBy   Staff?            @relation("collector", fields: [collectedById], references: [id])
+
+  @@index([groupId])
+  @@map("collections")
+}
+
+// ── Settings ───────────────────────────────────────────────────────────────────
+
+/// Price history. Rows are added, never changed: the price at a moment is the newest row that had started by then.
+model Price {
+  id            String   @id @default(cuid())
+  perCrate      Int      @map("per_crate")
+  perLooseEgg   Int      @map("per_loose_egg")
+  effectiveFrom DateTime @map("effective_from")
+  setById       String?  @map("set_by_id")
+  setBy         Staff?   @relation(fields: [setById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([effectiveFrom])
+  @@map("prices")
+}
+
+enum CountingModeKind {
+  whole_farm
+  per_group
+}
+
+/// How collections are counted from a date on. Days before the first row are whole-farm.
+model CountingMode {
+  id        String           @id @default(cuid())
+  mode      CountingModeKind
+  fromDate  DateTime         @unique @map("from_date") @db.Date
+  setById   String?          @map("set_by_id")
+  setBy     Staff?           @relation(fields: [setById], references: [id], onDelete: SetNull)
+  createdAt DateTime         @default(now()) @map("created_at")
+
+  @@map("counting_modes")
+}
+
+/// One row (id 1): what goes on invoices and the customer page.
+model BusinessDetails {
+  id        Int      @id @default(1)
+  name      String
+  phone     String?
+  location  String?
+  kraPin    String?  @map("kra_pin")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("business_details")
+}
+
+/// Who did what, and when. Written in the same transaction as the change it describes.
 model AuditEvent {
   id          String   @id @default(cuid())
-  userId      String?  @map("user_id")
+  staffId     String?  @map("staff_id") // no relation: the entry outlives the account
+  customerId  String?  @map("customer_id")
   userName    String   @map("user_name")
   action      String
   description String?
+  entity      String? // table the change was made to
+  entityId    String?  @map("entity_id")
+  details     Json? // { before, after }
   ipAddress   String?  @map("ip_address")
   createdAt   DateTime @default(now()) @map("created_at")
 
   @@index([createdAt])
+  @@index([entity, entityId])
   @@map("audit_events")
 }

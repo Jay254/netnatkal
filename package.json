@@ -12,34 +12,43 @@
     "build:server": "tsc -p tsconfig.server.json && tsc-alias -p tsconfig.server.json",
     "start": "node dist/server/server.js",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.scripts.json",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "check": "npm run lint && npm run typecheck && npm test",
     "db:generate": "prisma generate",
-    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:new": "prisma migrate dev",
     "db:studio": "prisma studio",
     "postinstall": "prisma generate",
-    "owner:create": "tsx --tsconfig tsconfig.scripts.json scripts/create-owner.ts"
+    "owner:create": "tsx --tsconfig tsconfig.scripts.json scripts/create-owner.ts",
+    "demo:load": "tsx --tsconfig tsconfig.scripts.json scripts/demo.ts load",
+    "demo:wipe": "tsx --tsconfig tsconfig.scripts.json scripts/demo.ts wipe"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
     "axios": "^1.18.0",
-    "bcrypt": "^5.1.1",
+    "bcrypt": "^6.0.0",
     "dotenv": "^17.3.1",
     "fastify": "^5.0.0",
-    "jsonwebtoken": "^9.0.2",
     "lucide-react": "0.344.0",
     "next": "^16.4.6",
-    "nodemailer": "^9.0.1",
+    "nodemailer": "^11.4.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sweetalert2": "11.26.25"
+    "sweetalert2": "11.26.25",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/bcrypt": "^6.0.0",
-    "@types/jsonwebtoken": "^9.0.9",
     "@types/node": "^25.3.3",
-    "@types/nodemailer": "^8.0.1",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "10.4.20",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
     "postcss": "^8.4.47",
     "postcss-import": "15.1.0",
     "prisma": "^6.19.0",
@@ -47,7 +56,8 @@
     "tailwindcss-animate": "1.0.7",
     "tsc-alias": "^1.8.10",
     "tsx": "^4.19.0",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
   },
   "overrides": {
     "lucide-react": {
@@ -55,7 +65,7 @@
     }
   },
   "allowScripts": {
-    "bcrypt@5.1.1": true,
+    "bcrypt@6.0.0": true,
     "esbuild@0.28.2": true,
     "prisma@6.19.3": true,
     "@prisma/client@6.19.3": true,
