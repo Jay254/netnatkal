@@ -1,11 +1,6 @@
-"use client";
-import GuestRoute from "@/components/GuestRoute";
-import Login from "@/views/Login";
+import { redirect } from "next/navigation";
 
+/** The staff sign-in used to live here. */
 export default function Page() {
-  return (
-    <GuestRoute>
-      <Login />
-    </GuestRoute>
-  );
+  redirect("/farm/login");
 }

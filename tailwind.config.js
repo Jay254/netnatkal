@@ -1,3 +1,5 @@
+import animate from "tailwindcss-animate";
+
 /**
  * Natnate Limited theme (see src/styles/design.css for the CSS tokens and component classes).
  *
@@ -73,7 +75,7 @@ const amber = {
 };
 
 /** @type {import('tailwindcss').Config} */
-module.exports = {
+const config = {
   content: ["./src/{app,components,context,lib,services,views}/**/*.{js,ts,jsx,tsx}"],
   darkMode: "class",
   theme: {
@@ -123,5 +125,7 @@ module.exports = {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [animate],
 };
+
+export default config;

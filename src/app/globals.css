@@ -3,6 +3,9 @@
 @import "../styles/page.css";
 @import "../styles/dialog.css";
 @import "../styles/login.css";
+@import "../styles/forms.css";
+@import "../styles/farm.css";
+@import "../styles/shop.css";
 
 @tailwind base;
 @tailwind components;
