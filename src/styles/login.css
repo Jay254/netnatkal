@@ -1,0 +1,114 @@
+/* ══ Login and password reset (views/Login.tsx, views/ForgotPassword.tsx, .lg-*) ══════════════════ */
+.lg {
+  --yolk: #F5B82E;
+  --ink-deep: #16281E;
+  min-height: 100vh; min-height: 100dvh;
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  background: #fff; color: var(--ink-deep);
+}
+
+/* Yolk side: name at the top, the hen on the floor of the panel */
+.lg-farm { position: relative; overflow: hidden; background: var(--yolk); padding: clamp(28px, 4vw, 56px); }
+.lg-name {
+  position: relative; z-index: 1; margin: 0;
+  font-family: var(--font-sans); font-weight: 700; font-size: clamp(56px, 8.4vw, 128px); line-height: .88; letter-spacing: -.05em;
+}
+.lg-tag { position: relative; z-index: 1; margin: 20px 0 0; font-size: clamp(16px, 1.3vw, 19px); font-weight: 600; }
+.lg-farm .hen { position: absolute; right: 4%; bottom: -26px; width: min(78%, 74vh); }
+
+/* Form side */
+.lg-side { display: grid; place-items: center; padding: 40px 24px; }
+.lg-form { width: 100%; max-width: 380px; }
+.lg-form h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.03em; line-height: 1.1; }
+.lg-lead { margin: 10px 0 0; font-size: 15.5px; line-height: 1.5; color: var(--ink-2); text-wrap: balance; }
+.lg-fields { display: grid; gap: 20px; margin-top: 32px; }
+.lg-field { display: grid; gap: 8px; }
+.lg-label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14.5px; font-weight: 600; }
+/* 16px text: smaller makes iPhones zoom in on the field */
+.lg-input {
+  width: 100%; height: 54px; padding: 0 16px;
+  border: 1.5px solid #8A978F; border-radius: 12px; background: #fff;
+  font: inherit; font-size: 16px; color: var(--ink-deep);
+  transition: border-color .15s, box-shadow .15s;
+}
+.lg-input::placeholder { color: #6B7670; }
+.lg-input:hover { border-color: var(--ink-deep); }
+.lg-input:focus { outline: 0; border-color: var(--ink-deep); box-shadow: 0 0 0 4px color-mix(in srgb, var(--yolk) 55%, transparent); }
+.lg-input[aria-invalid="true"] { border-color: #BC2F1D; }
+.lg-secret { position: relative; }
+.lg-secret .lg-input { padding-right: 78px; }
+.lg-show {
+  position: absolute; right: 5px; top: 5px; height: 44px; min-width: 62px; padding: 0 12px;
+  border: 0; border-radius: 9px; background: transparent; cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 600; color: var(--green);
+}
+.lg-show:hover { background: var(--green-light); }
+.lg-link { font-size: 14px; font-weight: 600; color: var(--green); text-underline-offset: 3px; }
+.lg-link:hover { text-decoration: underline; }
+.lg-note { margin: 0; font-size: 14px; color: var(--ink-2); }
+.lg-error { margin: 24px 0 0; padding: 13px 16px; border-radius: 12px; background: #FBE9E6; color: #96210F; font-size: 14.5px; font-weight: 500; line-height: 1.45; }
+.lg-submit {
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 54px; margin-top: 4px;
+  border: 0; border-radius: 12px; background: var(--green); color: #fff; cursor: pointer;
+  font: inherit; font-size: 16px; font-weight: 600; transition: background .15s, transform .08s;
+}
+.lg-submit:hover:not(:disabled) { background: var(--green-dark); }
+.lg-submit:active:not(:disabled) { transform: scale(.985); }
+.lg-submit:disabled { opacity: .75; cursor: progress; }
+.lg :is(.lg-submit, .lg-show, .lg-link):focus-visible { outline: 3px solid var(--ink-deep); outline-offset: 2px; border-radius: 9px; }
+.lg-help { margin: 28px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+
+/* Phones: the farm becomes a band on top, with the hen looking over the form */
+@media (max-width: 859px) {
+  .lg { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .lg-farm { height: 208px; padding: 26px 22px; }
+  .lg-name { font-size: 42px; }
+  .lg-tag { margin-top: 12px; font-size: 14.5px; max-width: 130px; line-height: 1.3; }
+  .lg-farm .hen { right: 2px; bottom: -70px; width: 212px; }
+  .lg-side { place-items: start center; padding: 34px 22px 40px; }
+  .lg-form h1 { font-size: 29px; }
+  .lg-fields { margin-top: 26px; }
+}
+/* Narrowest phones: smaller hen, clear of the name */
+@media (max-width: 374px) {
+  .lg-name { font-size: 36px; }
+  .lg-tag { max-width: 110px; }
+  .lg-farm .hen { right: 0; bottom: -52px; width: 172px; }
+}
+/* Phone on its side: no room for the picture */
+@media (max-height: 460px) and (max-width: 1000px) {
+  .lg { grid-template-columns: 1fr; }
+  .lg-farm { display: none; }
+}
+
+/* ── The hen (views/auth/HenScene.tsx) ── */
+.hen { display: block; height: auto; overflow: visible; }
+.hen-feathers { fill: #fff; }
+.hen-shade { fill: #FBE7B6; }
+.hen-quill { fill: none; stroke: #E3B75A; stroke-width: 5; stroke-linecap: round; }
+.hen-red { fill: #D2402B; }
+.hen-beak { fill: #C8601A; }
+.hen-mouth { fill: none; stroke: #8F3F0C; stroke-width: 3; stroke-linecap: round; }
+.hen-eye { fill: #16281E; }
+.hen-glint { fill: #fff; }
+.hen-lid { fill: none; stroke: #16281E; stroke-width: 5; stroke-linecap: round; opacity: 0; }
+.hen-egg { fill: #F3D9BE; }
+.hen-egg-2 { fill: #E4B98F; }
+.hen-nest { fill: #7A4A1C; }
+.hen-straw { fill: none; stroke: #C98B3A; stroke-width: 6; stroke-linecap: round; }
+
+.hen-body { transform-box: fill-box; transform-origin: 50% 100%; animation: hen-breathe 4s ease-in-out infinite; }
+.hen-head { transform-origin: 320px 150px; transition: transform .35s cubic-bezier(.3, 1.4, .5, 1); }
+.hen-eye, .hen-glint { animation: hen-blink 5.5s infinite; }
+.hen-lid { animation: hen-blink-lid 5.5s infinite; }
+/* Password being typed: head tucks down, eyes shut */
+.eyes-shut .hen-head { transform: translateY(12px) rotate(9deg); }
+.eyes-shut .hen-eye, .eyes-shut .hen-glint { animation: none; opacity: 0; }
+.eyes-shut .hen-lid { animation: none; opacity: 1; }
+@keyframes hen-breathe { 50% { transform: scaleY(1.012); } }
+@keyframes hen-blink { 0%, 95.9%, 99%, 100% { opacity: 1; } 96%, 98.9% { opacity: 0; } }
+@keyframes hen-blink-lid { 0%, 95.9%, 99%, 100% { opacity: 0; } 96%, 98.9% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .hen-body, .hen-eye, .hen-glint, .hen-lid { animation: none; }
+  .hen-head { transition: none; }
+}

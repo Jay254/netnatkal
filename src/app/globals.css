@@ -1,0 +1,18 @@
+@import "../styles/design.css";
+@import "../styles/shell.css";
+@import "../styles/page.css";
+@import "../styles/dialog.css";
+@import "../styles/login.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}

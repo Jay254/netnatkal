@@ -1,0 +1,61 @@
+generator client {
+  provider        = "prisma-client-js"
+  // Load `include`d relations in one SQL query instead of one round trip per relation.
+  previewFeatures = ["relationJoins"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  owner
+  manager
+  worker
+}
+
+/// Someone who can sign in.
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique // lower case
+  phone     String?  @unique // 07XXXXXXXX / 01XXXXXXXX
+  password  String
+  role      Role     @default(worker)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  passwordResets PasswordReset[]
+
+  @@map("users")
+}
+
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String    @map("code_hash")
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@map("password_resets")
+}
+
+/// Who did what, and when.
+model AuditEvent {
+  id          String   @id @default(cuid())
+  userId      String?  @map("user_id")
+  userName    String   @map("user_name")
+  action      String
+  description String?
+  ipAddress   String?  @map("ip_address")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("audit_events")
+}
