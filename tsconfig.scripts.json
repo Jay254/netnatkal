@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.server.json",
   "compilerOptions": { "rootDir": ".", "noEmit": true },
-  "include": ["src/server/**/*.ts", "scripts/**/*.ts", "prisma/**/*.ts"]
+  "include": ["src/server/**/*.ts", "src/shared/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "playwright.config.ts"]
 }

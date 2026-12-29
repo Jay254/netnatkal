@@ -43,3 +43,7 @@ next-env.d.ts
 *.tsbuildinfo
 .env.production
 .env.development
+
+# Browser tests
+test-results/
+playwright-report/

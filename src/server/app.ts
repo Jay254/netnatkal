@@ -1,7 +1,13 @@
 import http, { IncomingMessage, ServerResponse } from 'http';
 import Fastify, { FastifyInstance, LogController } from 'fastify';
-import '@server/lib/http';
+import { HttpError } from '@server/lib/http';
+import { guardRoutes } from '@server/middleware/access';
 import authRoutes from '@server/modules/auth/auth.routes';
+import eggRoutes from '@server/modules/eggs/eggs.routes';
+import flockRoutes from '@server/modules/flock/flock.routes';
+import settingsRoutes from '@server/modules/settings/settings.routes';
+import shopRoutes from '@server/modules/shop/shop.routes';
+import staffRoutes from '@server/modules/staff/staff.routes';
 import { checkDatabase } from '@server/services/prisma';
 
 type PageHandler = (req: IncomingMessage, res: ServerResponse) => unknown;
@@ -32,23 +38,31 @@ export async function buildApp(handlePage: PageHandler): Promise<FastifyInstance
   app.addHook('onRequest', async (_req, reply) => {
     reply.header('Cache-Control', 'no-store');
   });
+  guardRoutes(app);
 
   app.setNotFoundHandler((_req, reply) => {
     reply.status(404).send({ message: 'Not found' });
   });
 
   app.setErrorHandler((err: Error & { statusCode?: number }, req, reply) => {
+    if (err instanceof HttpError) return reply.status(err.statusCode).send({ message: err.message, field: err.field });
     const status = err.statusCode && err.statusCode >= 400 ? err.statusCode : 500;
     if (status >= 500) req.log.error(err);
     reply.status(status).send({ message: status >= 500 ? 'Something went wrong. Please try again.' : err.message });
   });
 
-  app.get('/health', async (_req, reply) => {
+  app.get('/health', { config: { access: 'public' } }, async (_req, reply) => {
     const dbOk = await checkDatabase();
     return reply.status(dbOk ? 200 : 503).send({ status: dbOk ? 'ok' : 'degraded', database: dbOk ? 'connected' : 'unreachable' });
   });
 
-  await app.register(authRoutes, { prefix: '/api/auth' });
+  // Staff side. Customers use /api/shop only.
+  await app.register(authRoutes, { prefix: '/api/farm/auth' });
+  await app.register(staffRoutes, { prefix: '/api/farm/staff' });
+  await app.register(flockRoutes, { prefix: '/api/farm/flock' });
+  await app.register(eggRoutes, { prefix: '/api/farm/eggs' });
+  await app.register(settingsRoutes, { prefix: '/api/farm/settings' });
+  await app.register(shopRoutes, { prefix: '/api/shop' });
 
   return app;
 }
