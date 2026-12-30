@@ -93,6 +93,17 @@ model PasswordReset {
   @@map("password_resets")
 }
 
+/// Wrong passwords, PINs and codes, counted to slow down guessing. Kept here rather than in the server's memory, so every
+/// copy of the server sees the same count (on Vercel there are several) and a restart doesn't reset it.
+model FailedAttempt {
+  key   String   @id // the limit's name, then who: e.g. "pin-here:41.90.1.2|0712345678"
+  count Int
+  until DateTime @db.Timestamptz(3) // when the count starts again from nothing
+
+  @@index([until])
+  @@map("failed_attempts")
+}
+
 enum CustomerType {
   individual
   shop

@@ -14,7 +14,7 @@
     "jsx": "react-jsx",
     "incremental": true,
     "plugins": [{ "name": "next" }],
-    "paths": { "@/*": ["./src/*"], "@shared/*": ["./src/shared/*"] }
+    "paths": { "@/*": ["./src/*"], "@shared/*": ["./src/shared/*"], "@server/*": ["./src/server/*"] }
   },
   "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
   "exclude": ["node_modules", "dist", "src/server"]
