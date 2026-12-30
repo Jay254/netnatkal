@@ -14,6 +14,10 @@ const MINUTE = 60_000;
 const CODE_TTL_MS = 5 * MINUTE;
 
 const loginFailures = attemptLimiter(8, 15 * MINUTE);
+/** After a new password, earlier wrong ones no longer keep the person out. */
+export function forgetLoginFailures({ email, phone }: { email: string | null; phone: string | null }) {
+  for (const name of [email, phone]) if (name) loginFailures.clearName(name);
+}
 const changeFailures = attemptLimiter(8, 15 * MINUTE);
 const codeFailures = attemptLimiter(5, CODE_TTL_MS);
 const codeRequests = attemptLimiter(3, 15 * MINUTE);
@@ -130,6 +134,7 @@ export default async function authRoutes(app: FastifyInstance) {
       await audit(tx, req, { action: 'Reset password by email', entity: 'staff', entityId: staff.id, by: { staffId: staff.id, name: staff.name } });
     });
     staffSessions.forget();
+    forgetLoginFailures(staff);
     return { message: 'Password changed' };
   });
 }

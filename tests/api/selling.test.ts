@@ -233,6 +233,17 @@ describe("cash box and reports", () => {
     expect(now.box).toMatchObject({ opening: 300, cashIn: 420, spent: -100, expected: 820 });
     expect(now.closes[0]).toMatchObject({ expected: 1320, difference: -20, takenOut: 1000 });
   });
+  it("tells the owner what came in since the first sale, less money given back, and what moved last", async () => {
+    await sell(manager, 60, cash(840));
+    const { body: bad } = await sell(manager, 30, mpesa(420));
+    await owner.send("POST", `/api/farm/sales/${bad.id}/void`, { reason: "Wrong buyer", eggsBack: true });
+    await spend(300);
+    const { revenue, latest } = (await owner.send("GET", "/api/farm/reports/overview")).body;
+    expect(revenue).toMatchObject({ total: 840, cash: 840, mpesa: 0, sales: 1, thisMonth: 840 });
+    expect(new Date(revenue.since).getTime()).toBeGreaterThan(0);
+    expect(latest.map((l: { kind: string; amount: number }) => [l.kind, l.amount]).sort()).toEqual([["in", 420], ["in", 840], ["refund", -420], ["spent", -300]]);
+    expect((await manager.send("GET", "/api/farm/reports/overview")).status).toBe(403);
+  });
   it("adds up money and eggs, and keeps longer reports for the owner", async () => {
     await sell(manager, 60, cash(840));
     await spend(300);

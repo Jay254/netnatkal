@@ -97,6 +97,33 @@ export async function reportRoutes(app: FastifyInstance) {
       .send(file);
   });
 
+  /** The owner's first page: everything earned since the first sale, and the last things that moved money. */
+  app.get('/overview', { config: { access: OWNER } }, async () => {
+    const month = { gte: dayStart(`${farmDay().slice(0, 8)}01`) };
+    const amount = { _sum: { amount: true } } as const;
+    const sale = { select: { id: true, number: true, customerName: true } } as const;
+    const latest = 7;
+    const [kept, inMonth, backInMonth, sales, payments, refunds, expenses] = await Promise.all([
+      prisma.payment.groupBy({ by: ['method'], where: { refundedAt: null }, ...amount }),
+      prisma.payment.aggregate({ where: { receivedAt: month }, ...amount }),
+      prisma.payment.aggregate({ where: { refundedAt: month }, ...amount }),
+      prisma.sale.aggregate({ where: { status: { in: ['paid', 'ready', 'collected'] } }, _count: true, _min: { paidAt: true } }),
+      prisma.payment.findMany({ orderBy: { receivedAt: 'desc' }, take: latest, include: { sale } }),
+      prisma.payment.findMany({ where: { refundedAt: { not: null } }, orderBy: { refundedAt: 'desc' }, take: latest, include: { sale } }),
+      prisma.expense.findMany({ where: { voidedAt: null }, orderBy: { happenedAt: 'desc' }, take: latest, include: { supplier: { select: { name: true } } } }),
+    ]);
+    const of = (method: 'cash' | 'mpesa') => kept.find((k) => k.method === method)?._sum.amount ?? 0;
+    const paid = (p: (typeof payments)[number]) => ({ saleId: p.sale.id, who: p.sale.customerName, number: p.sale.number, method: p.method as string, code: p.code });
+    return {
+      revenue: { total: of('cash') + of('mpesa'), cash: of('cash'), mpesa: of('mpesa'), sales: sales._count, since: sales._min.paidAt, thisMonth: (inMonth._sum.amount ?? 0) - (backInMonth._sum.amount ?? 0) },
+      latest: [
+        ...payments.map((p) => ({ id: p.id, kind: 'in', at: p.receivedAt, amount: p.amount, ...paid(p) })),
+        ...refunds.map((p) => ({ id: `${p.id}-back`, kind: 'refund', at: p.refundedAt!, amount: -p.amount, ...paid(p) })),
+        ...expenses.map((e) => ({ id: e.id, kind: 'spent', at: e.happenedAt, amount: -e.amount, saleId: null, who: e.supplier?.name ?? e.what, number: null, method: e.paidFrom as string, code: null })),
+      ].sort((a, b) => +b.at - +a.at).slice(0, latest),
+    };
+  });
+
   /** What is waiting for someone, for the first page. */
   app.get('/waiting', managers, async () => {
     const [codes, unchecked, packed, bills, items] = await Promise.all([

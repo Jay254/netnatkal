@@ -10,6 +10,7 @@ import { Link } from "@/lib/router";
 import { useLoad } from "@/lib/useLoad";
 import { errorMessage, farmApi } from "@/services/api";
 import { toast } from "@/services/toast";
+import CashBox from "./CashBox";
 import { kes } from "./flock-types";
 import { DayRange, Find, StatusPill, useDays } from "./parts";
 import { paidWith, type Sale } from "./sales-types";
@@ -53,7 +54,8 @@ export default function Sales() {
   const list = useLoad<List>(farmApi, asked.length > 1 ? `/sales?find=${encodeURIComponent(asked)}` : `/sales?from=${range.days.from}&to=${range.days.to}`);
   return (
     <div className="fa">
-      <PageHeader title="Sales and invoices" subtitle="Every sale that was paid, with its invoice." actions={<Link to="/farm/sell" className="f-btn f-btn-main">Sell eggs</Link>} />
+      <PageHeader title="Sales and invoices" subtitle="Every sale that was paid, with its invoice, and the cash box." actions={<Link to="/farm/sell" className="f-btn f-btn-main">Sell eggs</Link>} />
+      <CashBox />
       <DayRange state={range} />
       <Loaded state={list}>
         {({ sales, toCheck }) => {

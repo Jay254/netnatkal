@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
-import { Clock, LogIn, LogOut, PencilLine, Users } from "lucide-react";
-import { attendanceFixSchema, type Role } from "@shared/schemas";
+import { Clock, PencilLine, Users } from "lucide-react";
+import { attendanceFixSchema } from "@shared/schemas";
 import { farmDay, fromFarmInput, toFarmInput } from "@shared/time";
 import { DateField, FormError, SelectField, Submit, TextField } from "@/components/form/Fields";
 import Sheet from "@/components/form/Sheet";
@@ -10,17 +10,16 @@ import { Avatar } from "@/components/page/DataTable";
 import { useStaff } from "@/context/session";
 import { useLoad } from "@/lib/useLoad";
 import { useSubmit } from "@/lib/useSubmit";
-import { errorMessage, farmApi } from "@/services/api";
+import { farmApi } from "@/services/api";
 import { toast } from "@/services/toast";
 import { timeOf } from "./egg-entries";
 import { dayLabel, DayRange, useDays } from "./parts";
+import WorkDay, { type WorkDays, type WorkRow } from "./WorkDay";
 
-type Row = { staffId: string; name: string; day: string; inAt: string; outAt: string | null; changedBy: string | null; reason: string | null };
-type Page = { today: string; mine: { inAt: string; outAt: string | null } | null; people: { id: string; name: string; role: Role }[]; rows: Row[] };
 const worked = (r: { inAt: string; outAt: string | null }) => (r.outAt ? Math.round((+new Date(r.outAt) - +new Date(r.inAt)) / 60_000) : 0);
 const hours = (minutes: number) => `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 
-function FixForm({ people, row, onClose, onSaved }: { people: Page["people"]; row?: Row; onClose: () => void; onSaved: () => void }) {
+function FixForm({ people, row, onClose, onSaved }: { people: WorkDays["people"]; row?: WorkRow; onClose: () => void; onSaved: () => void }) {
   const [staffId, setStaffId] = useState(row?.staffId ?? "");
   const [day, setDay] = useState(row?.day ?? farmDay());
   const [start, setStart] = useState(row ? toFarmInput(new Date(row.inAt)).slice(11) : "08:00");
@@ -60,20 +59,8 @@ export default function Attendance() {
   const { user } = useStaff();
   const manages = user?.role !== "worker";
   const range = useDays("7");
-  const page = useLoad<Page>(farmApi, `/attendance?from=${range.days.from}&to=${range.days.to}`);
-  const [busy, setBusy] = useState(false);
-  const [fixing, setFixing] = useState<{ row?: Row } | null>(null);
-  const tap = async (what: "start" | "end") => {
-    setBusy(true);
-    try {
-      await farmApi.post(`/attendance/${what}`);
-      toast.success(what === "start" ? "Have a good day" : "See you tomorrow");
-    } catch (err) {
-      toast.error(errorMessage(err));
-    }
-    await page.reload();
-    setBusy(false);
-  };
+  const page = useLoad<WorkDays>(farmApi, `/attendance?from=${range.days.from}&to=${range.days.to}`);
+  const [fixing, setFixing] = useState<{ row?: WorkRow } | null>(null);
   return (
     <div className="fa">
       <PageHeader title="Attendance" subtitle={manages ? "Who was at work, and when." : "Start your day, and end it before you leave."} actions={manages && <button type="button" className="f-btn" onClick={() => setFixing({})}><PencilLine size={18} aria-hidden="true" /> Correct a day</button>} />
@@ -83,12 +70,7 @@ export default function Attendance() {
           const days = [...new Set(p.rows.map((r) => r.day))];
           return (
             <>
-              <section className="fe at" aria-label="My day">
-                <div><p className="fe-label">{dayLabel(p.today, { weekday: "long", day: "numeric", month: "long" })}</p><p className="fe-stock"><b>{!p.mine ? "Not started" : p.mine.outAt ? "Day finished" : "At work"}</b></p>
-                  {p.mine && <p className="fe-counted">Started {timeOf(p.mine.inAt)}{p.mine.outAt && `, ended ${timeOf(p.mine.outAt)}`}</p>}</div>
-                {!p.mine ? <button type="button" className="f-btn fe-main" disabled={busy} onClick={() => void tap("start")}><LogIn size={20} aria-hidden="true" /> Start work</button>
-                  : !p.mine.outAt && <button type="button" className="f-btn fe-main" disabled={busy} onClick={() => void tap("end")}><LogOut size={20} aria-hidden="true" /> End work</button>}
-              </section>
+              <WorkDay days={p} onChanged={page.reload} />
               <DayRange state={range} />
               {manages && <StatTiles cols={3}>
                 <StatTile label="At work now" icon={Users} tone="green" value={p.rows.filter((r) => r.day === p.today && !r.outAt).length} hint={`of ${p.people.length}`} />

@@ -4,6 +4,7 @@ import type { FastifyInstance } from 'fastify';
 import { editStaffSchema, newStaffSchema, setPasswordSchema } from '@shared/schemas';
 import { HttpError, isTaken, read } from '@server/lib/http';
 import { OWNER, staffSessions } from '@server/middleware/access';
+import { forgetLoginFailures } from '@server/modules/auth/auth.routes';
 import { audit } from '@server/services/audit';
 import prisma from '@server/services/prisma';
 
@@ -66,13 +67,15 @@ export default async function staffRoutes(app: FastifyInstance) {
     const { id } = req.params;
     if (id === req.staff.id) throw new HttpError(409, 'Change your own password in My account');
     const hash = await bcrypt.hash(password, 10);
-    await prisma.$transaction(async (tx) => {
+    const person = await prisma.$transaction(async (tx) => {
       const staff = await find(tx, id);
       await tx.staff.update({ where: { id }, data: { password: hash, mustChangePassword: true } });
       await tx.staffSession.deleteMany({ where: { staffId: id } });
       await audit(tx, req, { action: 'Gave staff a new password', description: staff.name, entity: 'staff', entityId: id });
+      return staff;
     });
     staffSessions.forget();
+    forgetLoginFailures(person);
     return { message: 'Password set' };
   });
 }

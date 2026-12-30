@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { eggValue, formatEggs, modeOn } from '@shared/eggs';
 import { placeName } from '@shared/places';
 import { collectionSchema, eggsOutSchema, giftAnswerSchema, heldEggsSchema, storeCountSchema, voidEggsSchema } from '@shared/schemas';
-import { addDays, dayStart, farmDay } from '@shared/time';
+import { addDays, dayStart, farmDay, formatDay, sessionAt } from '@shared/time';
 import { range } from '@server/lib/range';
 import { HttpError, read } from '@server/lib/http';
 import { ANY_STAFF, OWNER_MANAGER } from '@server/middleware/access';
@@ -38,7 +38,7 @@ function view(m: Detailed, req: FastifyRequest) {
   return {
     id: m.id, type: m.type, eggs: m.eggs, counted: m.counted, held: m.held, treatment: m.treatment && `${m.treatment.product.name}, ${m.treatment.batch.name}`, reason: m.reason, note: m.note, demo: m.demo,
     happenedAt: m.happenedAt, enteredAt: m.enteredAt, enteredBy: m.enteredBy?.name ?? 'Demo data',
-    collection: c && { session: c.session, good: c.good, broken: c.broken, group: c.group?.name ?? null, place: c.place && placeName(c.place), collectedBy: c.collectedBy?.name ?? null },
+    collection: c && { good: c.good, broken: c.broken, apart: c.apart, group: c.group?.name ?? null, place: c.place && placeName(c.place), collectedBy: c.collectedBy?.name ?? null },
     gift: m.type === 'gift' ? {
       recipient: m.recipient, approval: m.approval, approvedBy: m.approvedBy?.name ?? null, approvalNote: m.approvalNote,
       ...(req.staff.role !== 'worker' && { value: m.value }),
@@ -131,7 +131,7 @@ export default async function eggRoutes(app: FastifyInstance) {
     const { from, to } = range(req.query, addDays(today, -29), today);
     const [opening, lines] = await Promise.all([
       stockBefore(prisma, dayStart(from)),
-      prisma.eggMovement.findMany({ where: { voidedAt: null, happenedAt: { gte: dayStart(from), lt: dayStart(addDays(to, 1)) } }, include: { collection: { select: { session: true, good: true, broken: true } } }, orderBy: [{ happenedAt: 'asc' }, { enteredAt: 'asc' }, { id: 'asc' }] }),
+      prisma.eggMovement.findMany({ where: { voidedAt: null, happenedAt: { gte: dayStart(from), lt: dayStart(addDays(to, 1)) } }, include: { collection: { select: { good: true, broken: true } } }, orderBy: [{ happenedAt: 'asc' }, { enteredAt: 'asc' }, { id: 'asc' }] }),
     ]);
     const byDay = new Map<string, ReturnType<typeof replay<(typeof lines)[number]>>>();
     for (const step of replay(lines, opening)) {
@@ -141,11 +141,11 @@ export default async function eggRoutes(app: FastifyInstance) {
     const days = [];
     let stock = opening;
     for (let day = from; day <= to; day = addDays(day, 1)) {
-      const row = { day, opening: stock, morning: 0, afternoon: 0, held: 0, broken: 0, sold: 0, given: 0, corrections: 0, closing: stock };
+      const row = { day, opening: stock, collected: 0, held: 0, broken: 0, sold: 0, given: 0, corrections: 0, closing: stock };
       for (const { line, difference, balance } of byDay.get(day) ?? []) {
         const n = line.eggs ?? 0;
         if (line.type === 'collected') {
-          row[line.collection!.session] += line.collection!.good;
+          row.collected += line.collection!.good;
           row.broken += line.collection!.broken;
           row.held += line.held ?? 0;
         } else if (line.type === 'broken') row.broken -= n;
@@ -167,7 +167,8 @@ export default async function eggRoutes(app: FastifyInstance) {
       const collectedById = round.collectedById ?? req.staff.id;
       if (await alreadySaved(tx, req, id, { ...round, collectedById, happenedAt, note })) return true;
 
-      const mode = modeOn(farmDay(happenedAt), await countingChanges(tx));
+      const day = farmDay(happenedAt);
+      const mode = modeOn(day, await countingChanges(tx));
       if (mode === 'whole_farm' && (round.groupId || round.placeId)) throw new HttpError(422, 'Eggs were counted for the whole farm on that day', 'groupId');
       if (mode === 'per_group' && !round.groupId) throw new HttpError(422, 'Choose which group laid these eggs', 'groupId');
       const [group, place, collector] = await Promise.all([
@@ -181,12 +182,25 @@ export default async function eggRoutes(app: FastifyInstance) {
 
       const holds = await holdsAt(tx, happenedAt);
       if (round.apart && !holds.some((h) => h.eggsApart)) throw new HttpError(422, 'No group\'s eggs are being kept apart at that time', 'apart');
+
+      // Once a day for the farm, or for each group (and row) where they are counted apart. Eggs kept apart for a medicine are an entry of their own.
+      const already = await tx.eggMovement.findFirst({
+        where: {
+          type: 'collected', voidedAt: null, happenedAt: { gte: dayStart(day), lt: dayStart(addDays(day, 1)) },
+          collection: { is: { apart: round.apart, ...(round.groupId && { groupId: round.groupId }), ...(round.placeId && { OR: [{ placeId: null }, { placeId: round.placeId }] }) } },
+        },
+        include: DETAILS,
+      });
+      if (already) {
+        throw new HttpError(409, `${group ? `The eggs of ${group.name}` : 'The eggs'} on ${formatDay(day)} are already recorded: ${formatEggs(already.collection!.good)} by ${already.enteredBy?.name ?? 'Demo data'}. They are collected once a day. If that entry is wrong, the owner or a manager has to cancel it first.`);
+      }
+
       const held = isHeld(holds, round);
       await tx.eggMovement.create({
-        data: { id, type: 'collected', eggs: held ? 0 : round.good, ...(held && { held: round.good }), happenedAt, note, enteredById: req.staff.id, collection: { create: { ...round, collectedById } } },
+        data: { id, type: 'collected', eggs: held ? 0 : round.good, ...(held && { held: round.good }), happenedAt, note, enteredById: req.staff.id, collection: { create: { ...round, session: sessionAt(happenedAt), collectedById } } },
       });
       await audit(tx, req, {
-        action: 'Recorded a collection', description: `${formatEggs(round.good)} in the ${round.session}${group ? `, ${group.name}` : ''}${round.broken ? `, ${round.broken} broken` : ''}${held ? '. Held: a medicine is wearing off' : ''}`,
+        action: 'Recorded a collection', description: `${formatEggs(round.good)}${group ? `, ${group.name}` : ''}${round.broken ? `, ${round.broken} broken` : ''}${held ? '. Held: a medicine is wearing off' : ''}`,
         entity: 'egg_movements', entityId: id, after: { ...round, collectedById, happenedAt, note },
       });
       return false;

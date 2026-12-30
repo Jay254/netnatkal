@@ -1,19 +1,10 @@
-import AppLoader from './AppLoader';
-
-interface PageLoaderProps {
-  /** Minimum height of the loading area, so the layout doesn't jump when data lands. */
-  height?: number;
-  /** Announced to screen readers only - nothing is shown beside the loader. */
-  label?: string;
-}
-
-/** Centred AppLoader for a page or panel that's still fetching its data. */
-function PageLoader({ height = 240, label = 'Loading' }: PageLoaderProps) {
+/** The place of something still being fetched: quiet grey lines that stand still, and only when it takes longer than a moment. */
+export default function PageLoader({ height = 180, label = "Loading" }: { height?: number; label?: string }) {
   return (
     <div className="page-loader" style={{ minHeight: height }}>
-      <AppLoader size={56} label={label} />
+      <span className="sr-only" role="status">{label}</span>
+      <i /><i /><i />
+      <p aria-hidden="true">Still loading…</p>
     </div>
   );
 }
-
-export default PageLoader;

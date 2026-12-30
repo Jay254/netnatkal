@@ -102,7 +102,7 @@ export function writeAnalysis(report: Report, b: Books, d: ReportData) {
   ]);
 
   // ── Egg production ──
-  const make = sheet('Egg Production', 'Trays by day, weekday, round and group, against a target you can change', 'Eggs collected, held ones too, in trays.');
+  const make = sheet('Egg Production', 'Trays by day, weekday and group, against a target you can change', 'Eggs collected, held ones too, in trays.');
   const l1 = new Layout(make);
   const perDay = summary.far(storeEnd + 3, 2);
   const each = daily.numbers('Collected').map((n, i) => n + daily.numbers('Collected, but held')[i]);
@@ -134,7 +134,6 @@ export function writeAnalysis(report: Report, b: Books, d: ReportData) {
     rows: labels.map((label) => (row) => [label, eggs.tally({ What: 'Collected', ...YES, [column]: same({ label, r: row }) }), trays(collectedEggs({ [column]: same({ label, r: row }) }))]),
     chart: (from, to) => l1.parts(chartTitle, 'Trays', from, to, 3, '#,##0'),
   });
-  roundTable('By round', 'Round', 'Round', ['Morning', 'Afternoon'], 'Trays by round');
   const weekdays = l1.table({
     title: 'By weekday', heads: ['Weekday', 'Days with eggs', { text: 'Trays', format: TRAYS }, { text: 'Average a day', format: TRAYS }], total: [false, true, true, false], scale: { 4: HEAT },
     rows: WEEKDAYS.map((label) => (row) => {

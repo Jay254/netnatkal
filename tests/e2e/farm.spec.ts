@@ -28,8 +28,22 @@ test("each role sees only its own pages and money", async ({ browser }) => {
     await signInTo(page, who);
     await expect(nav(page).getByRole("link")).toHaveText([...links]);
     await expect(page.getByText("6,000")).toBeVisible();
-    if (money) await expect(page.locator(".pg-stat").filter({ hasText: "Egg price" })).toContainText(/KES\s\d+a tray. One egg is KES\s14/);
-    else await expect(page.getByText(/KES/)).toHaveCount(0);
+    if (money) await expect(page.locator(".fa-task").filter({ has: page.locator(".fa-task-title", { hasText: "Egg price" }) })).toContainText(/KES\s\d+ a tray. One egg is KES\s14/);
+    // Each role has its own dashboard.
+    const figures = page.locator(".db-stat-label");
+    if (who === OWNER) {
+      await expect(figures).toContainText(["Birds", "Eggs in the store", "Staff", "Total revenue"]);
+      for (const name of ["Money in and money spent", "Latest transactions", "Eggs collected and sold", "Needs attention", "Today"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
+    } else if (who === MANAGER) {
+      await expect(figures).toContainText(["Sold today", "Cash box", "Free to sell", "Birds"]);
+      for (const name of ["Eggs collected and sold", "Sales today", "Needs attention", "My day", "Today"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Sell eggs" })).toBeVisible();
+    } else {
+      for (const name of ["My day", "To do now", "Eggs collected", "Latest entries"]) await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
+      await expect(page.getByText("Team at work")).toHaveCount(0);
+      await expect(page.getByText("Checking…")).toHaveCount(0);
+      await expect(page.getByText(/KES/)).toHaveCount(0);
+    }
     if (who !== OWNER) {
       const refused = ["/farm/staff", "/farm/settings", "/farm/activity", ...(who === WORKER ? ["/farm/sell", "/farm/sales", "/farm/customers", "/farm/buying", "/farm/suppliers", "/farm/expenses", "/farm/close", "/farm/reports"] : [])];
       for (const path of refused) {
@@ -45,7 +59,7 @@ test("the owner sets up the farm; a new worker records deaths; the owner cancels
   await signInTo(page, OWNER);
   await expect(page.getByText("Demo data is loaded.")).toBeVisible();
 
-  // Business details and price
+  // Business details
   await more(page, "Settings");
   await page.getByRole("button", { name: "Change details" }).click();
   await page.getByLabel("Phone customers can call").fill("12");
@@ -55,11 +69,6 @@ test("the owner sets up the farm; a new worker records deaths; the owner cancels
   await page.getByLabel("Where the farm is").fill("Chematich, near Kitale");
   await page.getByRole("button", { name: "Save details" }).click();
   await expect(page.getByRole("region", { name: "Business details" })).toContainText("0722000111");
-  await page.getByRole("button", { name: "Change price" }).click();
-  await page.getByRole("button", { name: "One tray (30 eggs): 10 more" }).click();
-  await expect(page.getByLabel("One tray (30 eggs)", { exact: true })).toHaveValue("430");
-  await page.getByRole("button", { name: "Save price" }).click();
-  await expect(page.getByLabel("Latest changes").getByText("Set the egg price: KES 430 a tray, KES 14 an egg").first()).toBeVisible();
 
   // A pen, a group and a head count
   await nav(page).getByRole("link", { name: "Flock" }).click();
@@ -145,6 +154,43 @@ test("a lost connection doesn't look like being signed out", async ({ page }) =>
   await expect(page.getByText(/^Good (morning|afternoon|evening), /)).toBeVisible();
 });
 
+test("a worker starts the day and records supplies from the dashboard, and the manager sees it", async ({ page, browser }) => {
+  await signInTo(page, WORKER);
+  const mine = page.getByRole("region", { name: "My day" });
+  await mine.getByRole("button", { name: "Start work" }).click();
+  await expect(mine).toContainText("at work");
+  await page.getByRole("button", { name: "Record supplies" }).click();
+  await expect(sheet(page).getByText("Came in")).toHaveCount(0);
+  await sheet(page).getByRole("button", { name: "Cancel", exact: true }).click();
+  const manager = await (await browser.newContext()).newPage();
+  await signInTo(manager, MANAGER);
+  await expect(manager.getByRole("region", { name: "Today", exact: true })).toContainText("At work: Demo Worker since");
+  await manager.context().close();
+});
+
+test("signing in opens the page they wanted, if it is theirs", async ({ page }) => {
+  const enter = async (who: { phone: string; password: string }) => {
+    await page.getByLabel("Email or phone").fill(` ${who.phone} `);
+    await page.getByLabel("Password", { exact: true }).fill(who.password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+  };
+  await page.goto("/farm/health");
+  await enter(WORKER);
+  await expect(page).toHaveURL(/\/farm\/health$/);
+  // Signed out on purpose: whoever is next starts at their own dashboard.
+  await more(page, "My account");
+  await page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
+  await page.locator(".swal2-confirm").click();
+  await expect(page).toHaveURL(/\/farm\/login$/);
+  for (const next of ["/farm/reports", "https://example.com", "//example.com"]) {
+    await page.goto(`/farm/login?next=${encodeURIComponent(next)}`);
+    await enter(WORKER);
+    await expect(page).toHaveURL(/localhost:\d+\/farm$/);
+    await expect(page.getByText(/^Good (morning|afternoon|evening), /)).toBeVisible();
+    await page.context().clearCookies();
+  }
+});
+
 test("sign out", async ({ page }) => {
   await signInTo(page, WORKER);
   await more(page, "My account");
@@ -183,4 +229,27 @@ test("the owner downloads the Excel report; the manager gets the simple spreadsh
   await expect(other.getByRole("button", { name: "Spreadsheet" })).toBeVisible();
   await expect(other.getByRole("button", { name: "Excel report" })).toHaveCount(0);
   await context.close();
+});
+
+test("a page opened before opens at once, but never for the next person", async ({ page }) => {
+  await signInTo(page, MANAGER);
+  await page.goto("/farm/flock");
+  const birds = page.getByRole("button", { name: /^Group B cages: Right side, row 2/ });
+  await expect(birds).toBeVisible();
+  await more(page, "My account");
+  await expect(page.getByRole("rowheader", { name: "Phone" })).toBeVisible();
+  // From here the farm's server never answers about the flock.
+  await page.route("**/api/farm/flock", () => undefined);
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Flock" }).click();
+  await expect(birds).toBeVisible();
+  await more(page, "My account");
+  await page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
+  await page.locator(".swal2-confirm").click();
+  await page.getByLabel("Email or phone").fill(WORKER.phone);
+  await page.getByLabel("Password", { exact: true }).fill(WORKER.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Flock" }).click();
+  await expect(page).toHaveURL(/\/farm\/flock$/);
+  await expect(page.getByText("Still loading…")).toBeVisible();
+  await expect(birds).toHaveCount(0);
 });

@@ -38,6 +38,7 @@ const EXPECTED: Record<string, Access | string[]> = {
   "GET /api/farm/eggs/table": STAFF,
   "POST /api/farm/eggs/held": ["owner", "manager"],
   "GET /api/farm/reports/workbook": ["owner"],
+  "GET /api/farm/reports/overview": ["owner"],
   "GET /api/farm/health/": STAFF,
   "POST /api/farm/health/photos": STAFF,
   "GET /api/farm/health/photos/:id": STAFF,
@@ -189,7 +190,7 @@ describe("access", () => {
 
   it("tells customers the price and nothing about the farm", async () => {
     const { body } = await people.customer.send("GET", "/api/shop/offer");
-    expect(Object.keys(body).sort()).toEqual(["availability", "business", "canOrder", "pricePerCrate"]);
+    expect(Object.keys(body).sort()).toEqual(["availability", "business", "canOrder", "payBy", "pricePerCrate"]);
     expect(Object.keys(body.business).sort()).toEqual(["location", "name", "phone"]);
   });
 });

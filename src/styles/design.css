@@ -441,11 +441,15 @@ h1, h2 { font-family: var(--font-display); font-weight: 500; }
   /* !important: the rule for everything below would otherwise make it flicker. */
   .app-loader { animation-duration: 2.4s !important; }
 }
-.page-loader {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
+/* Shows only after a moment, so a page that opens quickly never flashes it. Nothing in it moves. */
+.page-loader { display: grid; align-content: start; gap: 14px; opacity: 0; animation: loader-show .2s .5s forwards; }
+.page-loader i { height: 14px; border-radius: 7px; background: var(--bg-2); }
+.page-loader i:nth-of-type(2) { width: 82%; }
+.page-loader i:nth-of-type(3) { width: 56%; }
+.page-loader p { margin: 4px 0 0; font-size: 14.5px; color: var(--muted); opacity: 0; animation: loader-show .2s 5s forwards; }
+.fa > .page-loader { padding: 22px 20px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+.farm-opening { display: grid; place-content: center; justify-items: center; gap: 12px; min-height: 100dvh; color: var(--ink-2); font-size: 15.5px; opacity: 0; animation: loader-show .2s .7s forwards; }
+@keyframes loader-show { to { opacity: 1; } }
 @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .fade-up { animation: fadeUp .4s cubic-bezier(.16,1,.3,1) both; }
 @keyframes ripple { 0% { transform: translate(-50%,-50%) scale(1); opacity: .4; } 100% { transform: translate(-50%,-50%) scale(3.4); opacity: 0; } }

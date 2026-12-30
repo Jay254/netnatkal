@@ -16,5 +16,9 @@ export function attemptLimiter(max: number, windowMs: number) {
     clear(key: string): void {
       failures.delete(key);
     },
+    /** Forgets failures from everywhere for this sign-in name. For limiters whose keys are `address|name`. */
+    clearName(name: string): void {
+      for (const key of failures.keys()) if (key.endsWith(`|${name}`)) failures.delete(key);
+    },
   };
 }

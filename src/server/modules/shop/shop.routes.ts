@@ -17,6 +17,11 @@ const MINUTE = 60_000;
 // A 6-digit PIN needs a limit per phone number as well: many addresses guessing at one account.
 const failuresHere = attemptLimiter(5, 15 * MINUTE);
 const failuresPerPhone = attemptLimiter(20, 60 * MINUTE);
+/** After staff set a new PIN, earlier wrong ones no longer keep the customer out. */
+export function forgetPinFailures(phone: string) {
+  failuresHere.clearName(phone);
+  failuresPerPhone.clear(phone);
+}
 const signUps = attemptLimiter(10, 60 * MINUTE);
 
 const NO_ACCOUNT_HASH = bcrypt.hashSync(crypto.randomUUID(), 10);

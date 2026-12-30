@@ -5,7 +5,7 @@ import { Choices, FormError, Submit, TextField } from "@/components/form/Fields"
 import Section from "@/components/form/Section";
 import Sheet from "@/components/form/Sheet";
 import { Loaded } from "@/components/form/States";
-import { ROLE_LABELS } from "@/components/layout/navigation";
+import { ROLE_HINTS, ROLE_LABELS } from "@/components/layout/navigation";
 import { Avatar } from "@/components/page/DataTable";
 import { PageHeader, StatTile, StatTiles } from "@/components/page/Page";
 import { useStaff } from "@/context/session";
@@ -15,11 +15,7 @@ import { errorMessage, farmApi } from "@/services/api";
 import { toast } from "@/services/toast";
 
 type Member = { id: string; name: string; email: string | null; phone: string | null; role: Role; active: boolean; demo: boolean; mustChangePassword: boolean };
-const ROLE_OPTIONS: { value: Role; label: string; hint: string }[] = [
-  { value: "worker", label: "Farm worker", hint: "Records farm work. Never sees money." },
-  { value: "manager", label: "Manager", hint: "Runs the farm day to day and sells eggs." },
-  { value: "owner", label: "Owner", hint: "Sees and changes everything." },
-];
+const ROLE_OPTIONS = (["worker", "manager", "owner"] as const).map((value) => ({ value, label: ROLE_LABELS[value], hint: ROLE_HINTS[value] }));
 const JOB_PILL: Record<Role, string> = { owner: "pill-gold", manager: "pill-green", worker: "pill-gray" };
 const PASSWORD_HINT = `At least ${MIN_PASSWORD} characters. Tell them in person; they choose their own when they sign in.`;
 

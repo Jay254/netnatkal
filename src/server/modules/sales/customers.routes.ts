@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { customerSchema, resetPinSchema } from '@shared/schemas';
 import { HttpError, read } from '@server/lib/http';
 import { customerSessions, OWNER_MANAGER } from '@server/middleware/access';
+import { forgetPinFailures } from '@server/modules/shop/shop.routes';
 import { audit } from '@server/services/audit';
 import prisma from '@server/services/prisma';
 import { SALE_DETAILS, saleView } from './sales';
@@ -64,14 +65,16 @@ export default async function customerRoutes(app: FastifyInstance) {
     const { pin } = read(resetPinSchema, req.body);
     const { id } = req.params;
     const pinHash = await bcrypt.hash(pin, 10);
-    await prisma.$transaction(async (tx) => {
+    const phone = await prisma.$transaction(async (tx) => {
       const account = await tx.customerAccount.findUnique({ where: { customerId: id }, include: { customer: true } });
       if (!account) throw new HttpError(404, 'This customer has no account to sign in with');
       await tx.customerAccount.update({ where: { id: account.id }, data: { pinHash } });
       await tx.customerSession.deleteMany({ where: { accountId: account.id } });
       await audit(tx, req, { action: 'Set a customer\'s new PIN', description: account.customer.name, entity: 'customers', entityId: id });
+      return account.phone;
     });
     customerSessions.forget();
+    forgetPinFailures(phone);
     return { id };
   });
 }

@@ -27,7 +27,7 @@ const MOVES: Record<MoveType, { label: string; hint: string; ask: string; Icon: 
   count: { label: "Counted", hint: "What is really there", ask: "How much is there?", Icon: ClipboardCheck },
 };
 
-function MoveForm({ stores, item, onClose, onSaved }: { stores: StoresNow; item?: Item; onClose: () => void; onSaved: () => void }) {
+export function MoveForm({ stores, item, onClose, onSaved }: { stores: StoresNow; item?: Item; onClose: () => void; onSaved: () => void }) {
   const { user } = useStaff();
   const [id] = useState(uuid);
   const [type, setType] = useState<MoveType>("used");

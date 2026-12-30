@@ -5,7 +5,7 @@ export type EggType = "collected" | "broken" | "gift" | "home_use" | "sold" | "r
 export type EggEntry = {
   id: string; type: EggType; eggs: number | null; counted: number | null; held: number | null; treatment: string | null; reason: string | null; note: string | null; demo: boolean;
   happenedAt: string; enteredAt: string; enteredBy: string;
-  collection: { session: "morning" | "afternoon"; good: number; broken: number; group: string | null; place: string | null; collectedBy: string | null } | null;
+  collection: { good: number; broken: number; apart: boolean; group: string | null; place: string | null; collectedBy: string | null } | null;
   /** `value` is left out for workers. */
   gift: { recipient: string; approval: "pending" | "approved" | "declined"; approvedBy: string | null; approvalNote: string | null; value?: number | null } | null;
   /** Sold and returned only. */
@@ -27,6 +27,5 @@ export type EggDay = {
   entries: (EggEntry & { balance: number | null; difference: number | null; isOpening: boolean })[];
 };
 /** `corrections`: store counts, and eggs moved to or from the held pile. */
-export type EggRow = { day: string; opening: number; morning: number; afternoon: number; held: number; broken: number; sold: number; given: number; corrections: number; closing: number };
+export type EggRow = { day: string; opening: number; collected: number; held: number; broken: number; sold: number; given: number; corrections: number; closing: number };
 export type EggTableData = { from: string; to: string; days: EggRow[] };
-export const SESSIONS = { morning: "Morning", afternoon: "Afternoon" } as const;

@@ -104,16 +104,18 @@ test("the egg table opens a day", async ({ page }) => {
   await table.getByRole("tab", { name: "7 days" }).click();
   await expect(table.locator("tbody tr")).toHaveCount(7);
   await expect(table.locator("tfoot")).toContainText("All 7 days");
-  // Nothing of it may be cut off on a phone.
-  expect(await table.locator(".fe-table").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  // Nothing of it may be cut off on a phone: every number stays inside its own column.
+  const cutOff = () => page.locator(".eg-table :is(td, th)").evaluateAll((cells) => cells.filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent));
+  expect(await cutOff()).toEqual([]);
   const inStore = await table.locator("tbody tr").nth(1).locator(".strong b").last().innerText();
   await table.locator(".et-day").nth(1).click();
   const record = page.getByRole("region", { name: "Egg record" });
   await expect(record.getByRole("heading", { name: "Yesterday" })).toBeInViewport();
-  await expect(record.locator(".total dd")).toHaveText(new RegExp(`^${inStore} trays`));
-  expect(await table.locator(".fe-table").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-  await table.locator(".et-day").nth(1).click();
-  await expect(record).toHaveCount(0);
+  await expect(record.locator(".total .strong b")).toHaveText(inStore);
+  expect(await cutOff()).toEqual([]);
+  await record.getByRole("button", { name: "Next day" }).click();
+  await expect(record.getByRole("heading", { name: "Today" })).toBeVisible();
+  await expect(record.getByRole("button", { name: "Next day" })).toBeDisabled();
   // Any heading sorts, the most first, then the fewest.
   const stock = async () => (await table.locator("tbody tr").evaluateAll((rows) => rows.map((r) => Number([...r.querySelectorAll(".strong b")].pop()!.textContent))));
   await table.getByRole("button", { name: "In store" }).click();

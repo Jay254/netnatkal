@@ -2,6 +2,7 @@
 import axios, { type AxiosInstance } from "axios";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Role } from "@shared/schemas";
+import { forgetLoaded } from "@/lib/useLoad";
 import { ASK_AGAIN_MS, farmApi, shopApi, whenSignedOut } from "@/services/api";
 
 type Status = "loading" | "in" | "out" | "unreachable";
@@ -10,6 +11,8 @@ type Session<User> = {
   user: User | null;
   signedIn: (user: User) => void;
   signOut: () => Promise<void>;
+  /** They chose to sign out, so the next person starts at the first page. */
+  left: boolean;
   /** Asks the server again who is signed in. */
   check: () => void;
 };
@@ -19,12 +22,13 @@ function makeSession<User>(api: AxiosInstance) {
   const Context = createContext<Session<User> | null>(null);
 
   function Provider({ children }: { children: ReactNode }) {
-    const [{ status, user }, set] = useState<{ status: Status; user: User | null }>({ status: "loading", user: null });
+    const [{ status, user, left = false }, set] = useState<{ status: Status; user: User | null; left?: boolean }>({ status: "loading", user: null });
 
     const signedIn = useCallback((next: User) => set({ status: "in", user: next }), []);
     const signOut = useCallback(async () => {
       await api.post("/auth/logout");
-      set({ status: "out", user: null });
+      if (api === farmApi) forgetLoaded();
+      set({ status: "out", user: null, left: true });
     }, []);
     const ask = useCallback(() => {
       api.get<{ user: User }>("/auth/session")
@@ -38,7 +42,10 @@ function makeSession<User>(api: AxiosInstance) {
     }, [ask]);
 
     useEffect(() => {
-      whenSignedOut(api, () => set({ status: "out", user: null }));
+      whenSignedOut(api, () => {
+        if (api === farmApi) forgetLoaded();
+        set({ status: "out", user: null });
+      });
       ask();
     }, [ask]);
 
@@ -49,7 +56,7 @@ function makeSession<User>(api: AxiosInstance) {
       return () => clearInterval(timer);
     }, [status, ask]);
 
-    const value = useMemo(() => ({ status, user, signedIn, signOut, check }), [status, user, signedIn, signOut, check]);
+    const value = useMemo(() => ({ status, user, signedIn, signOut, left, check }), [status, user, signedIn, signOut, left, check]);
     return <Context.Provider value={value}>{children}</Context.Provider>;
   }
 

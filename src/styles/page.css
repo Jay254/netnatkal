@@ -133,11 +133,10 @@ a.dt-mono:hover { color: var(--green); text-decoration: underline; }
 }
 .dt tbody tr.is-open { background: var(--green-light); }
 
-/* ── Phones: the top bar already names the page, so a page header is only its button. A greeting stays. ── */
+/* ── Phones: the top bar already names the page, so a page header is only its button. ── */
 @media (max-width: 640px) {
-  .pg-head:not(.pg-greeting) .pg-head-main { display: none; }
-  .pg-head:not(.pg-greeting):not(:has(.pg-head-side)) { display: none; }
-  .pg-greeting .pg-sub { display: none; }
+  .pg-head .pg-head-main { display: none; }
+  .pg-head:not(:has(.pg-head-side)) { display: none; }
   .pg-actions { width: 100%; }
   .pg-actions > * { flex: 1; }
   .pg-stats.cols-2, .pg-stats.cols-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }

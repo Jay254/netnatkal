@@ -2,7 +2,6 @@ import { useId, useState, type FormEvent } from "react";
 import { AlertTriangle, Egg, UserRound } from "lucide-react";
 import { collectionSchema } from "@shared/schemas";
 import { formatEggs, modeOn } from "@shared/eggs";
-import { sessionAt } from "@shared/time";
 import EggsField, { eggsTyped, NO_EGGS } from "@/components/form/EggsField";
 import { Choices, FormError, NumberField, SelectField, Submit, Tick } from "@/components/form/Fields";
 import Section from "@/components/form/Section";
@@ -15,14 +14,13 @@ import { farmApi } from "@/services/api";
 import { toast } from "@/services/toast";
 import CageMap from "./CageMap";
 import { holdText } from "./HeldEggs";
-import { SESSIONS, type EggsNow } from "./eggs-types";
+import type { EggsNow } from "./eggs-types";
 import { cellsOf, count, type Flock } from "./flock-types";
 
-/** One round of collecting. Everything but the numbers has a sensible answer already. */
-export default function CollectEggs({ eggs, flock, session: asked, onClose, onSaved }: { eggs: EggsNow; flock: Flock; session?: "morning" | "afternoon"; onClose: () => void; onSaved: () => void }) {
+/** The day's collection. Everything but the numbers has a sensible answer already. */
+export default function CollectEggs({ eggs, flock, onClose, onSaved }: { eggs: EggsNow; flock: Flock; onClose: () => void; onSaved: () => void }) {
   const { user } = useStaff();
   const [id] = useState(uuid);
-  const [session, setSession] = useState(() => asked ?? sessionAt());
   const [good, setGood] = useState(NO_EGGS);
   const [broken, setBroken] = useState<number | null>(null);
   const [groupId, setGroupId] = useState("");
@@ -41,7 +39,6 @@ export default function CollectEggs({ eggs, flock, session: asked, onClose, onSa
   const group = flock.groups.find((g) => g.id === groupId);
   const total = eggsTyped(good);
   const today = when.day === eggs.day;
-  const already = today ? eggs.collections.filter((c) => c.collection?.session === session && (!perGroup || c.collection.group === group?.name)) : [];
   // A hen lays at most about one egg a day, so more eggs than laying hens is usually a slip of the finger.
   const soFar = today ? eggs.collections.reduce((n, c) => n + c.collection!.good + c.collection!.broken, 0) : 0;
   const tooMany = total !== null && eggs.layingBirds > 0 && soFar + total + (broken ?? 0) > eggs.layingBirds;
@@ -52,6 +49,8 @@ export default function CollectEggs({ eggs, flock, session: asked, onClose, onSa
   const wearing = eggs.holds.filter((h) => (perGroup ? h.groupId === groupId : h.lays));
   const keptApart = !perGroup && wearing.length > 0 && wearing.every((h) => h.eggsApart);
   const isHeld = wearing.length > 0 && (!keptApart || apart);
+  // Once a day. The server refuses a second one on any day; for today we can say it before they type. Two different rows of a group are fine.
+  const already = today ? eggs.collections.filter(({ collection: c }) => c!.apart === (keptApart && apart) && (!perGroup || (c!.group === group?.name && !(placeId && c!.place)))) : [];
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -60,7 +59,7 @@ export default function CollectEggs({ eggs, flock, session: asked, onClose, onSa
       setWarned(true);
       return;
     }
-    const entry = { id, session, good: total as number, broken: broken ?? 0, groupId: perGroup ? groupId : null, placeId: perGroup ? placeId : null, collectedById, note, happenedAt: when.moment(), apart: keptApart && apart };
+    const entry = { id, good: total as number, broken: broken ?? 0, groupId: perGroup ? groupId : null, placeId: perGroup ? placeId : null, collectedById, note, happenedAt: when.moment(), apart: keptApart && apart };
     let held = false;
     if (await submit(collectionSchema, entry, async (v) => { held = (await farmApi.post<{ held: boolean }>("/eggs/collections", v)).data.held; })) {
       toast.success(held ? "Saved as held eggs. Don't sell them." : "Collection saved", `${formatEggs(total ?? 0)}${broken ? `, ${broken} broken` : ""}`);
@@ -72,10 +71,6 @@ export default function CollectEggs({ eggs, flock, session: asked, onClose, onSa
     <Sheet icon={Egg} title="Record collection" about={isHeld ? "Good eggs go to the held eggs, not into the store." : "Good eggs go into the store."} onClose={onClose}>
       <form className="f-form" onSubmit={save} noValidate>
         <Section icon={Egg} title="The eggs" done={total !== null && (!perGroup || Boolean(groupId))}>
-          <Choices label="Which collection?" value={session} onChange={setSession} options={[{ value: "morning", label: "Morning" }, { value: "afternoon", label: "Afternoon" }]} />
-          {already.length > 0 && (
-            <p className="fa-notice"><AlertTriangle size={20} aria-hidden="true" /> <span>{SESSIONS[session]} eggs are already recorded: {already.map((c) => `${formatEggs(c.collection!.good)} by ${c.enteredBy}`).join(", ")}. Add only eggs that are not in there.</span></p>
-          )}
           {perGroup && (
             <>
               <Choices required label="Which group laid them?" value={groupId || null} options={flock.groups.map((g) => ({ value: g.id, label: g.name }))} onChange={(v) => { setGroupId(v); setPlaceId(""); }} error={errorFor("groupId")} />
@@ -87,6 +82,9 @@ export default function CollectEggs({ eggs, flock, session: asked, onClose, onSa
           {keptApart && <Tick label={`These are the eggs of ${[...new Set(wearing.map((h) => h.group))].join(", ")}, kept apart`} checked={apart} onChange={setApart} error={errorFor("apart")} />}
           {wearing.length > 0 && (
             <p className="fa-notice"><AlertTriangle size={20} aria-hidden="true" /> <span>{isHeld ? <><b>Don&apos;t sell these eggs.</b> Keep them away from the store. </> : <><b>Some eggs must be kept apart.</b> Record them on their own. </>}{wearing.map(holdText).join(". ")}.</span></p>
+          )}
+          {already.length > 0 && (
+            <p className="fa-notice"><AlertTriangle size={20} aria-hidden="true" /> <span><b>{perGroup ? `Today's eggs of ${group!.name}` : "Today's eggs"} are already recorded:</b> {already.map((c) => `${formatEggs(c.collection!.good)} by ${c.enteredBy}`).join(", ")}. Eggs are collected once a day. For another day, change the time below. If the entry is wrong, {user?.role === "worker" ? "ask the manager to cancel it" : "cancel it on the Eggs collection page"}, then record it again.</span></p>
           )}
           <EggsField required label="Good eggs" value={good} onChange={(v) => { setGood(v); setWarned(false); }} error={errorFor("good")} />
           <NumberField label="Broken eggs" hint="Broken while collecting. They aren't counted as good eggs." value={broken} onChange={setBroken} error={errorFor("broken")} />
@@ -102,7 +100,7 @@ export default function CollectEggs({ eggs, flock, session: asked, onClose, onSa
         </Section>
         <FormError>{otherError("good", "broken", "collectedById", "happenedAt", "note", ...(perGroup ? ["groupId"] : []))}</FormError>
         {warned && tooMany && <p className="fa-notice" role="alert" ref={reveal}><AlertTriangle size={20} aria-hidden="true" /> <span>That makes more eggs {today ? "today" : ""} than you have laying hens ({count(eggs.layingBirds)}). Check the number, then save again.</span></p>}
-        <Submit busy={busy}>{total ? `${warned && tooMany ? "Yes, save" : "Save"} ${formatEggs(total)}` : "Save"}</Submit>
+        <Submit busy={busy} off={already.length > 0}>{total ? `${warned && tooMany ? "Yes, save" : "Save"} ${formatEggs(total)}` : "Save"}</Submit>
       </form>
     </Sheet>
   );

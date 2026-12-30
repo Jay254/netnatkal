@@ -52,7 +52,7 @@ async function addProduct(more: Entry = {}, approve = true) {
 }
 const give = (who: Staff, productId: string, more: Entry = {}) =>
   who.send("POST", `${H}/treatments`, { id: uuid(), productId, batchId, birds: 500, expiresOn: addDays(TODAY, 200), checked: true, happenedAt: at(2), ...more });
-const collect = (daysAgo: number, good: number, more: Entry = {}) => worker.send("POST", `${E}/collections`, { id: uuid(), session: "morning", good, broken: 0, happenedAt: at(daysAgo, 60), ...more });
+const collect = (daysAgo: number, good: number, more: Entry = {}) => worker.send("POST", `${E}/collections`, { id: uuid(), good, broken: 0, happenedAt: at(daysAgo, 60), ...more });
 const now = async (who = manager) => (await who.send("GET", H)).body;
 const eggs = async () => { const { stock, held } = (await worker.send("GET", E)).body; return { stock, held }; };
 
@@ -192,15 +192,17 @@ describe("egg withdrawal", () => {
     groupId = await addGroup("Young", "not_laying");
     const young = await addBatch();
     await give(worker, id, { batchId: young });
-    expect((await collect(1, 50)).body.held).toBe(false);
+    const safe = await collect(1, 50);
+    expect(safe.body.held).toBe(false);
+    await owner.send("POST", `${E}/${safe.body.id}/void`, { reason: "To record it again" });
     groupId = await addGroup("Unknown", null);
     await give(worker, id, { batchId: await addBatch() });
-    expect((await collect(1, 50, { session: "afternoon" })).body.held).toBe(true);
+    expect((await collect(1, 50)).body.held).toBe(true);
   });
   it("holds everything while the days aren't known, until the owner fills them in", async () => {
     const id = await addProduct({ withdrawalDays: null }, false);
     const { body } = await give(manager, id, { happenedAt: at(5), override: "The vet is on the way" });
-    expect((await collect(1, 50)).body.held).toBe(true);
+    expect((await collect(2, 50)).body.held).toBe(true);
     const fill = (who: Staff) => who.send("POST", `${H}/treatments/${body.id}/withdrawal`, { days: 3, source: "Label" });
     expect((await fill(manager)).status).toBe(403);
     expect((await fill(owner)).status).toBe(200);

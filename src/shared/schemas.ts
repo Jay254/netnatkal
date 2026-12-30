@@ -109,7 +109,6 @@ const eggEntry = z.object({
   override: optionalText(300),
 });
 export const collectionSchema = eggEntry.omit({ override: true }).extend({
-  session: z.enum(["morning", "afternoon"], "Choose morning or afternoon"),
   good: eggs("the good eggs", 0),
   broken: eggs("the broken eggs", 0),
   groupId: z.string().nullish().transform((v) => v || null),

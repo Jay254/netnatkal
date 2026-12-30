@@ -136,7 +136,7 @@ function Sold({ id, onClose }: { id: string; onClose: () => void }) {
 
 /** Selling at the farm: SmartPOS's terminal, for eggs. */
 export default function Sell() {
-  const counter = useLoad<Counter>(farmApi, "/sales/counter");
+  const counter = useLoad<Counter>(farmApi, "/sales/counter", { fresh: true });
   const [round, setRound] = useState(0);
   const [sold, setSold] = useState<string | null>(null);
   const done = (id: string) => {

@@ -1,9 +1,9 @@
 import { devices, expect, test, type Page } from "@playwright/test";
-import { OWNER, signInTo } from "./people";
+import { MANAGER, OWNER, signInTo, WORKER } from "./people";
 
 const SHOP = ["/", "/signin", "/signup", "/privacy"];
 const FARM = ["/farm", "/farm/eggs", "/farm/flock", "/farm/health", "/farm/staff", "/farm/settings", "/farm/account",
-  "/farm/sell", "/farm/orders", "/farm/sales", "/farm/customers", "/farm/stores", "/farm/buying", "/farm/suppliers", "/farm/expenses", "/farm/close", "/farm/reports", "/farm/attendance", "/farm/activity"];
+  "/farm/sell", "/farm/orders", "/farm/sales", "/farm/customers", "/farm/stores", "/farm/buying", "/farm/suppliers", "/farm/expenses", "/farm/reports", "/farm/attendance", "/farm/activity"];
 
 async function check(page: Page, path: string, smallest: number) {
   await page.goto(path);
@@ -17,7 +17,7 @@ async function measure(page: Page, what: string, smallest: number) {
   const found = await page.evaluate((min) => ({
     overflow: Math.max(...[document.documentElement, ...document.querySelectorAll("dialog[open]")].map((el) => el.scrollWidth - el.clientWidth)),
     cutOff: [...document.querySelectorAll<HTMLElement>(".bottomnav span")].filter((el) => el.scrollWidth > el.clientWidth || el.getBoundingClientRect().width > el.parentElement!.clientWidth).map((el) => el.textContent),
-    small: [...document.querySelectorAll<HTMLElement>(".f-btn, .f-input, .f-step, .f-choice, button.cm-cell")].filter((el) => el.offsetHeight > 0 && el.offsetHeight < min).map((el) => el.outerHTML.slice(0, 80)),
+    small: [...document.querySelectorAll<HTMLElement>(".db-actions .btn, .f-btn, .f-input, .f-step, .f-choice, button.cm-cell")].filter((el) => el.offsetHeight > 0 && el.offsetHeight < min).map((el) => el.outerHTML.slice(0, 80)),
   }), smallest);
   expect(found, what).toEqual({ overflow: 0, cutOff: [], small: [] });
 }
@@ -29,7 +29,7 @@ async function checkForms(page: Page, smallest: number) {
     ["/farm", [/Record dead birds/]], ["/farm/flock", ["Add a place"]], ["/farm/flock", ["Add a group"]], ["/farm/staff", ["Add staff"]],
     ["/farm/health", ["Medicines", "Add to the library", "Add a time"]], ["/farm/health", ["Batches", "Add a batch"]], ["/farm/settings", ["Change price"]], ["/farm/settings", ["Change details"]],
     ["/farm/customers", ["Add a customer"]], ["/farm/stores", ["Record supplies"]], ["/farm/stores", ["Add to the list"]], ["/farm/buying", ["Order supplies"]],
-    ["/farm/suppliers", ["Add a supplier"]], ["/farm/expenses", ["Record an expense"]], ["/farm/attendance", ["Correct a day"]],
+    ["/farm/suppliers", ["Add a supplier"]], ["/farm/sales", ["Count and close the day"]], ["/farm/expenses", ["Record an expense"]], ["/farm/attendance", ["Correct a day"]],
   ];
   for (const [path, taps] of FORMS) {
     await page.goto(path);
@@ -54,6 +54,12 @@ for (const [name, size, smallest] of [
       await signInTo(page, OWNER);
       for (const path of FARM) await check(page, path, smallest);
     });
+    for (const [role, who] of [["manager", MANAGER], ["worker", WORKER]] as const) {
+      test(`the ${role}'s dashboard fits`, async ({ page }) => {
+        await signInTo(page, who);
+        await check(page, "/farm", smallest);
+      });
+    }
     test("forms fit", async ({ page }) => {
       await signInTo(page, OWNER);
       await checkForms(page, smallest);

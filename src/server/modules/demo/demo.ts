@@ -61,16 +61,14 @@ async function loadDemoEggs(tx: Prisma.TransactionClient) {
   const worker = await tx.staff.findUnique({ where: { email: DEMO_STAFF[1].email } });
   const common = { demo: true, enteredById: worker?.id };
   const line = (data: Omit<Prisma.EggMovementUncheckedCreateInput, 'id'>) => tx.eggMovement.create({ data: { id: crypto.randomUUID(), ...common, ...data } });
-  const round = (daysAgo: number, session: 'morning' | 'afternoon', good: number, broken: number) =>
-    line({ type: 'collected', eggs: good, happenedAt: at(daysAgo, session === 'morning' ? 10 : 16), collection: { create: { session, good, broken, collectedById: worker?.id } } });
+  const collected = (daysAgo: number, good: number, broken: number) =>
+    line({ type: 'collected', eggs: good, happenedAt: at(daysAgo, 10), collection: { create: { session: 'morning', good, broken, collectedById: worker?.id } } });
 
   await line({ type: 'count', counted: 40 * 30, happenedAt: at(3, 18), note: 'Demo: the record starts here' });
-  await round(2, 'morning', 27 * 30 + 12, 6);
-  await round(2, 'afternoon', 25 * 30 + 4, 3);
+  await collected(2, 52 * 30 + 16, 9);
   await line({ type: 'broken', eggs: -8, reason: 'Dropped', happenedAt: at(2, 17) });
-  await round(1, 'morning', 28 * 30 + 2, 4);
+  await collected(1, 52 * 30 + 21, 11);
   await line({ type: 'home_use', eggs: -10, reason: 'Eaten at the farm', happenedAt: at(1, 12) });
-  await round(1, 'afternoon', 24 * 30 + 19, 7);
   await line({ type: 'gift', eggs: -30, reason: 'Family', recipient: 'Demo Auntie', value: 420, approval: 'pending', happenedAt: at(1, 17) });
 }
 

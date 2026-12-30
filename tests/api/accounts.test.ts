@@ -33,6 +33,21 @@ describe("staff sign-in", () => {
     for (let i = 0; i < 8; i++) expect((await c.send("POST", "/api/farm/auth/login", login(staff.phone!, "wrong"))).status).toBe(401);
     expect((await c.send("POST", "/api/farm/auth/login", login(staff.phone!, PASSWORD))).status).toBe(429);
   });
+  it("lets them in with the new password the owner gives them, even after too many wrong ones", async () => {
+    const owner = await staffClient(app, "owner");
+    const staff = await addStaff("worker", { email: "locked@test.natnate" });
+    const c = client(app);
+    for (const name of [staff.phone!, staff.email!]) {
+      for (let i = 0; i < 8; i++) await c.send("POST", "/api/farm/auth/login", login(name, "wrong"));
+      expect((await c.send("POST", "/api/farm/auth/login", login(name, PASSWORD))).status).toBe(429);
+    }
+    expect((await owner.send("POST", `/api/farm/staff/${staff.id}/password`, { password: "a-fresh-password" })).status).toBe(200);
+    for (const name of [staff.phone!, ` ${staff.email!.toUpperCase()} `]) {
+      const { status, body } = await c.send("POST", "/api/farm/auth/login", login(name, "a-fresh-password"));
+      expect(status).toBe(200);
+      expect(body.user.mustChangePassword).toBe(true);
+    }
+  });
   it("ends at once when the owner turns the account off", async () => {
     const owner = await staffClient(app, "owner");
     const worker = await staffClient(app, "worker");
@@ -127,6 +142,17 @@ describe("customers", () => {
     const c = client(app);
     for (let i = 0; i < 5; i++) expect((await c.send("POST", "/api/shop/auth/login", { phone, pin: "000001" })).status).toBe(401);
     expect((await c.send("POST", "/api/shop/auth/login", { phone, pin: PIN })).status).toBe(429);
+  });
+  it("get in with the new PIN staff set, even after too many wrong ones", async () => {
+    const customer = await customerClient(app);
+    const { id, phone } = await prisma.customer.findFirstOrThrow({ where: { account: { isNot: null } } });
+    const c = client(app);
+    for (let i = 0; i < 5; i++) await c.send("POST", "/api/shop/auth/login", { phone, pin: "739164" });
+    expect((await c.send("POST", "/api/shop/auth/login", { phone, pin: PIN })).status).toBe(429);
+    const manager = await staffClient(app, "manager");
+    expect((await manager.send("POST", `/api/farm/customers/${id}/pin`, { pin: "204857" })).status).toBe(200);
+    expect((await c.send("POST", "/api/shop/auth/login", { phone, pin: "204857" })).status).toBe(200);
+    expect((await customer.send("GET", "/api/shop/auth/session")).status).toBe(401);
   });
   it("change their PIN with the old one", async () => {
     const c = await customerClient(app);

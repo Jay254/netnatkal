@@ -15,7 +15,6 @@ export function PageHeader({
   subtitle,
   metric,
   actions,
-  greeting,
 }: {
   /** Small line above the title, e.g. the date */
   eyebrow?: ReactNode;
@@ -24,11 +23,9 @@ export function PageHeader({
   /** Headline figure shown on the right, e.g. { label: "Total sales", value: "KES 12,400" } */
   metric?: { label: ReactNode; value: ReactNode; tone?: Tone };
   actions?: ReactNode;
-  /** Not the page's name but a hello, so phones show it too (the top bar already has the name). */
-  greeting?: boolean;
 }) {
   return (
-    <header className={`pg-head${greeting ? " pg-greeting" : ""}`}>
+    <header className="pg-head">
       <div className="pg-head-main">
         <div className="min-w-0">
           {eyebrow && <p className="pg-eyebrow">{eyebrow}</p>}

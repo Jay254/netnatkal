@@ -1,4 +1,4 @@
-import { Activity, BarChart3, Bird, Boxes, Clock, Coins, Egg, FileText, HeartPulse, Home, PackageCheck, PackageSearch, Receipt, Settings, ShoppingBasket, Truck, UserCircle2, UserSquare2, Users, type LucideIcon } from "lucide-react";
+import { Activity, BarChart3, Bird, Boxes, Clock, Egg, FileText, HeartPulse, Home, PackageCheck, PackageSearch, Receipt, Settings, ShoppingBasket, Truck, UserCircle2, UserSquare2, Users, type LucideIcon } from "lucide-react";
 import type { Role } from "@shared/schemas";
 
 export type NavItem = {
@@ -15,6 +15,7 @@ export type NavItem = {
 };
 
 export const ROLE_LABELS: Record<Role, string> = { owner: "Owner", manager: "Manager", worker: "Farm worker" };
+export const ROLE_HINTS: Record<Role, string> = { owner: "Sees and changes everything.", manager: "Runs the farm day to day and sells eggs.", worker: "Records farm work. Never sees money." };
 
 const ALL = ["owner", "manager", "worker"] as const;
 const MANAGERS = ["owner", "manager"] as const;
@@ -33,7 +34,6 @@ export const NAVIGATION: NavItem[] = [
   { label: "Buying", path: "/farm/buying", Icon: PackageSearch, roles: MANAGERS, group: "Stores" },
   { label: "Suppliers", path: "/farm/suppliers", Icon: Truck, roles: MANAGERS, group: "Stores" },
   { label: "Expenses", path: "/farm/expenses", Icon: Receipt, roles: MANAGERS, group: "Money" },
-  { label: "Close the day", path: "/farm/close", Icon: Coins, roles: MANAGERS, group: "Money" },
   { label: "Reports", path: "/farm/reports", Icon: BarChart3, roles: MANAGERS, group: "Money" },
   { label: "Attendance", path: "/farm/attendance", Icon: Clock, roles: ALL, group: "People" },
   { label: "Staff", path: "/farm/staff", Icon: Users, roles: OWNER, group: "People" },

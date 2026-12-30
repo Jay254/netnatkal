@@ -22,7 +22,7 @@ const E = "/api/farm/eggs";
 const DAY = addDays(farmDay(), -2);
 const at = (minutes: number, day = DAY) => new Date(Date.parse(`${day}T12:00:00+03:00`) + minutes * 60_000).toISOString();
 
-const collect = (who: Staff, good: number, minutes: number, more: Entry = {}) => who.send("POST", `${E}/collections`, { id: uuid(), session: "morning", good, broken: 0, happenedAt: at(minutes), ...more });
+const collect = (who: Staff, good: number, minutes: number, more: Entry = {}) => who.send("POST", `${E}/collections`, { id: uuid(), good, broken: 0, happenedAt: at(minutes), ...more });
 const out = (who: Staff, type: string, eggs: number, minutes: number, more: Entry = {}) =>
   who.send("POST", `${E}/out`, { id: uuid(), type, eggs, reason: "Dropped", happenedAt: at(minutes), ...(type === "gift" && { recipient: "Mama Njeri" }), ...more });
 const countStore = (who: Staff, counted: number, minutes: number, more: Entry = {}) => who.send("POST", `${E}/counts`, { id: uuid(), counted, happenedAt: at(minutes), ...more });
@@ -50,10 +50,37 @@ describe("collections", () => {
     expect([entry.enteredBy, entry.collection.collectedBy]).toEqual(["Test manager", "Test worker"]);
   });
   it("refuses empty, broken-up and impossible numbers", async () => {
-    for (const bad of [{ good: 0 }, { good: 10.5 }, { good: -1 }, { good: 40_000 }, { session: "night" }, { happenedAt: at(0, addDays(farmDay(), 3)) }]) {
+    for (const bad of [{ good: 0 }, { good: 10.5 }, { good: -1 }, { good: 40_000 }, { happenedAt: at(0, addDays(farmDay(), 3)) }]) {
       expect((await collect(worker, 30, 0, bad)).status, JSON.stringify(bad)).toBe(422);
     }
     expect(await stock()).toBe(0);
+  });
+  it("takes one collection a day, until a wrong one is cancelled", async () => {
+    const { body } = await collect(worker, 600, 0);
+    const again = await collect(manager, 300, 240);
+    expect(again.status).toBe(409);
+    expect(again.body.message).toMatch(/already recorded: 20 trays by Test worker\. They are collected once a day/);
+    // Two phones at once: one gets in.
+    const next = { happenedAt: at(0, addDays(DAY, 1)) };
+    expect((await Promise.all([collect(worker, 90, 0, next), collect(manager, 90, 0, next)])).map((r) => r.status).sort()).toEqual([201, 409]);
+    await manager.send("POST", `${E}/${body.id}/void`, { reason: "Wrong number" });
+    expect((await collect(worker, 630, 0)).status).toBe(201);
+    expect(await stock()).toBe(720);
+  });
+  it("takes one a day for each group, or for each of its rows", async () => {
+    const groups = [];
+    for (const name of ["Group A", "Group B"]) groups.push((await owner.send("POST", "/api/farm/flock/groups", { name })).body.id);
+    const rows = [];
+    for (const number of [1, 2]) rows.push((await prisma.place.create({ data: { kind: "floor_pen", house: `Pen ${number}` } })).id);
+    await owner.send("POST", "/api/farm/settings/counting", { mode: "per_group", fromDate: farmDay() });
+    const now = (groupId: string, placeId?: string) => collect(worker, 60, 0, { happenedAt: new Date().toISOString(), groupId, placeId });
+    expect((await now(groups[0])).status).toBe(201);
+    expect((await now(groups[0])).body.message).toContain("The eggs of Group A");
+    expect((await now(groups[0], rows[0])).status).toBe(409);
+    expect((await now(groups[1], rows[0])).status).toBe(201);
+    expect((await now(groups[1], rows[1])).status).toBe(201);
+    expect((await now(groups[1], rows[1])).status).toBe(409);
+    expect((await now(groups[1])).status).toBe(409);
   });
 });
 
@@ -123,7 +150,7 @@ describe("stock can't go below zero", () => {
   it("also refuses a late entry that would empty the store in the past", async () => {
     await collect(worker, 60, 0);
     await out(worker, "home_use", 50, 10);
-    await collect(worker, 500, 20);
+    await collect(worker, 500, 0, { happenedAt: at(0, addDays(DAY, 1)) });
     const late = await out(worker, "broken", 20, 5);
     expect(late.status).toBe(409);
     expect(late.body.message).toContain("only 10 eggs");
@@ -137,7 +164,7 @@ describe("stock can't go below zero", () => {
     expect(await stock()).toBe(-30);
     expect((await theDay()).entries[0].overrideReason).toBe("Morning eggs not entered yet");
     // Bringing eggs in is always fine; taking more out needs a reason again.
-    expect((await collect(worker, 20, 2)).status).toBe(201);
+    expect((await collect(worker, 20, 0, { happenedAt: at(0, addDays(DAY, 1)) })).status).toBe(201);
     expect((await out(owner, "broken", 1, 3)).status).toBe(409);
   });
 });
@@ -208,32 +235,31 @@ describe("the day's record", () => {
   it("writes down who did what", async () => {
     await collect(worker, 1574, 0);
     const [entry] = (await owner.send("GET", "/api/farm/settings/activity")).body.events;
-    expect(entry).toMatchObject({ who: "Test worker", action: "Recorded a collection", description: "52 trays + 14 eggs in the morning" });
+    expect(entry).toMatchObject({ who: "Test worker", action: "Recorded a collection", description: "52 trays + 14 eggs" });
   });
 });
 
 describe("the egg table", () => {
   const table = async (from: string, to: string) => (await worker.send("GET", `${E}/table?from=${from}&to=${to}`)).body;
   it("has a row for every day, and each one adds up", async () => {
-    await collect(worker, 600, 0, { broken: 4 });
-    await collect(worker, 300, 60, { session: "afternoon" });
+    await collect(worker, 900, 0, { broken: 4 });
     await out(worker, "broken", 10, 70);
     await out(worker, "home_use", 5, 80);
     await countStore(manager, 880, 90, { note: "Five missing" });
     const next = addDays(DAY, 1);
-    await worker.send("POST", `${E}/collections`, { id: uuid(), session: "morning", good: 100, broken: 0, happenedAt: at(0, next) });
+    await worker.send("POST", `${E}/collections`, { id: uuid(), good: 100, broken: 0, happenedAt: at(0, next) });
     const { days } = await table(addDays(DAY, -1), next);
     expect(days).toEqual([
-      { day: addDays(DAY, -1), opening: 0, morning: 0, afternoon: 0, held: 0, broken: 0, sold: 0, given: 0, corrections: 0, closing: 0 },
-      { day: DAY, opening: 0, morning: 600, afternoon: 300, held: 0, broken: 14, sold: 0, given: 5, corrections: -5, closing: 880 },
-      { day: next, opening: 880, morning: 100, afternoon: 0, held: 0, broken: 0, sold: 0, given: 0, corrections: 0, closing: 980 },
+      { day: addDays(DAY, -1), opening: 0, collected: 0, held: 0, broken: 0, sold: 0, given: 0, corrections: 0, closing: 0 },
+      { day: DAY, opening: 0, collected: 900, held: 0, broken: 14, sold: 0, given: 5, corrections: -5, closing: 880 },
+      { day: next, opening: 880, collected: 100, held: 0, broken: 0, sold: 0, given: 0, corrections: 0, closing: 980 },
     ]);
     expect((await table(DAY, DAY)).days[0].closing).toBe((await theDay()).closing);
   });
   it("leaves out cancelled entries and refuses days that make no sense", async () => {
     const { body } = await collect(worker, 600, 0);
     await manager.send("POST", `${E}/${body.id}/void`, { reason: "Twice" });
-    expect((await table(DAY, DAY)).days[0]).toMatchObject({ morning: 0, closing: 0 });
+    expect((await table(DAY, DAY)).days[0]).toMatchObject({ collected: 0, closing: 0 });
     expect((await worker.send("GET", `${E}/table?from=${DAY}&to=${addDays(DAY, -3)}`)).status).toBe(422);
   });
 });

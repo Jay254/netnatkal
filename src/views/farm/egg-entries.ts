@@ -1,6 +1,6 @@
 import { ClipboardCheck, Egg, EggOff, Gift, Home, PackageCheck, PackageX, ShoppingBasket, Trash2, Undo2, type LucideIcon } from "lucide-react";
 import { formatEggs } from "@shared/eggs";
-import { SESSIONS, type EggDay, type EggType } from "./eggs-types";
+import type { EggDay, EggType } from "./eggs-types";
 
 /* How one line of the egg record is named and written, wherever it shows. */
 export type DayEntry = EggDay["entries"][number];
@@ -12,7 +12,7 @@ export const amountOf = (e: DayEntry) => (e.type === "count" ? formatEggs(e.coun
 
 export function titleOf(e: DayEntry): string {
   switch (e.type) {
-    case "collected": return `${SESSIONS[e.collection!.session]} collection${e.collection!.group ? `, ${e.collection!.group}` : ""}`;
+    case "collected": return `Collection${e.collection!.group ? `, ${e.collection!.group}` : ""}${e.collection!.apart ? ", kept apart" : ""}`;
     case "broken": return "Broken in the store";
     case "gift": return `Given free to ${e.gift!.recipient}`;
     case "home_use": return "Home use";
