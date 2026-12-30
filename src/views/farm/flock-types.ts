@@ -15,7 +15,7 @@ export type HistoryEvent = {
 export const LAYING_LABELS: Record<LayingStatus, string> = { not_laying: "Not laying yet", laying: "Laying", stopped: "Stopped laying" };
 export const count = (n: number) => n.toLocaleString("en-KE");
 export const birds = (n: number) => `${count(n)} ${n === 1 ? "bird" : "birds"}`;
-export const kes = (n: number) => `KES ${count(n)}`;
+export const kes = (n: number) => `KES\u00a0${count(n)}`;
 
 /** A place as one group sees it: 0 birds where it has none. */
 export type Cell = FarmPlace & { birds: number; provisional: boolean; laying: LayingStatus | null };

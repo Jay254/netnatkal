@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "@/lib/router";
 import { LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { useStaff } from "@/context/session";
@@ -21,6 +21,16 @@ function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
   // When collapsed, hovering the rail temporarily expands it as an overlay.
   const [peek, setPeek] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  // The menu is longer than most screens: keep the page you are on in view.
+  const rail = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const box = rail.current;
+    const here = box?.querySelector<HTMLElement>(".nav-item.active");
+    if (!box || !here) return;
+    const [b, h] = [box.getBoundingClientRect(), here.getBoundingClientRect()];
+    if (h.bottom > b.bottom) box.scrollTop += h.bottom - b.bottom + 48;
+    else if (h.top < b.top) box.scrollTop -= b.top - h.top + 48;
+  }, [location.pathname]);
 
   if (!user) return null;
 
@@ -29,7 +39,8 @@ function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
   const name = user.name || "User";
 
   // Mobile: up to 4 tabs, plus "More" when there are extra items.
-  const tabs = allItems.length <= 5 ? allItems : allItems.slice(0, 4);
+  const tabs = allItems.length <= 5 ? allItems : allItems.filter((item) => item.tab).slice(0, 4);
+  const groupsOf = (items: typeof allItems) => [...new Set(items.map((item) => item.group))].map((group) => ({ group, items: items.filter((item) => item.group === group) }));
   const hasMore = allItems.length > tabs.length;
 
   const navLink = (item: (typeof allItems)[number], onClick?: () => void) => {
@@ -67,13 +78,18 @@ function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
               {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
             </button>
             <div className="farm-brand">
-              <FarmMark size={38} />
+              <FarmMark size={44} />
               <b>Natnate Limited</b>
             </div>
           </div>
 
-          <nav className="nav-scroll" aria-label="Main">
-            <div className="nav-group">{allItems.map((item) => navLink(item))}</div>
+          <nav className="nav-scroll" aria-label="Main" ref={rail}>
+            {groupsOf(allItems).map(({ group, items }) => (
+              <div className="nav-group" key={group}>
+                <div className="nav-group-label">{group}</div>
+                {items.map((item) => navLink(item))}
+              </div>
+            ))}
           </nav>
 
           <div className="sidebar-foot">
@@ -83,11 +99,8 @@ function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
                 <b>{name}</b>
                 <span>{ROLE_LABELS[user.role]}</span>
               </div>
+              <button type="button" onClick={onSignOut} className="sidebar-logout-btn" title="Sign out" aria-label="Sign out"><LogOut size={18} aria-hidden="true" /></button>
             </div>
-            <button onClick={onSignOut} className="sidebar-logout-btn" title="Sign out">
-              <LogOut size={15} />
-              <span>Sign out</span>
-            </button>
           </div>
         </div>
       </aside>
@@ -137,7 +150,12 @@ function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
               </button>
             </div>
             <nav className="nav-drawer-body">
-              <div className="nav-group">{allItems.filter((item) => !tabs.includes(item)).map((item) => navLink(item, () => setMoreOpen(false)))}</div>
+              {groupsOf(allItems.filter((item) => !tabs.includes(item))).map(({ group, items }) => (
+                <div className="nav-group" key={group}>
+                  <div className="nav-group-label">{group}</div>
+                  {items.map((item) => navLink(item, () => setMoreOpen(false)))}
+                </div>
+              ))}
             </nav>
             <div className="nav-drawer-foot">
               <button

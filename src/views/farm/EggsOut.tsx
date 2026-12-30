@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
-import { EggOff, Gift, Home, type LucideIcon } from "lucide-react";
+import { CalendarClock, EggOff, Gift, Home, PackageMinus, type LucideIcon } from "lucide-react";
 import { eggsOutSchema } from "@shared/schemas";
 import { formatEggs } from "@shared/eggs";
 import type { z } from "zod";
 import EggsField, { eggsTyped, NO_EGGS } from "@/components/form/EggsField";
 import { Choices, FormError, Submit, TextField } from "@/components/form/Fields";
+import Section from "@/components/form/Section";
 import Sheet from "@/components/form/Sheet";
 import { NoteField, useWhen, WhenField } from "@/components/form/When";
 import { useStaff } from "@/context/session";
@@ -38,7 +39,7 @@ export default function EggsOut({ eggs, onClose, onSaved }: { eggs: EggsNow; onC
 
   if (!kind) {
     return (
-      <Sheet title="Eggs out, not sold" onClose={onClose}>
+      <Sheet icon={PackageMinus} title="Eggs out, not sold" onClose={onClose}>
         <div className="fa-tiles">
           {(Object.keys(KINDS) as Kind[]).map((k) => {
             const { Icon, label, hint } = KINDS[k];
@@ -49,7 +50,7 @@ export default function EggsOut({ eggs, onClose, onSaved }: { eggs: EggsNow; onC
     );
   }
 
-  const { label, ask, reasons } = KINDS[kind];
+  const { label, ask, reasons, Icon } = KINDS[kind];
   const total = eggsTyped(amount);
   const refused = errorFor("override");
   const insists = user?.role === "owner" && Boolean(refused || override);
@@ -66,18 +67,21 @@ export default function EggsOut({ eggs, onClose, onSaved }: { eggs: EggsNow; onC
   };
 
   return (
-    <Sheet title={label} onClose={onClose} onBack={() => { setKind(null); setPicked(null); clear(); }}>
+    <Sheet icon={Icon} title={label} onClose={onClose} about={`In the store now: ${formatEggs(eggs.stock)}`} onBack={() => { setKind(null); setPicked(null); clear(); }}>
       <form className="f-form" onSubmit={save} noValidate>
-        <EggsField label="How many eggs?" value={amount} onChange={setAmount} error={errorFor("eggs")} />
-        {kind === "gift" && <TextField label="Who got them?" value={recipient} onChange={setRecipient} autoComplete="off" error={errorFor("recipient")} />}
-        <Choices label={ask} value={picked} options={[...reasons, OTHER].map((r) => ({ value: r, label: r }))} onChange={setPicked} error={picked === OTHER ? undefined : errorFor("reason")} />
-        {picked === OTHER && <TextField label="Say what" value={typed} onChange={setTyped} maxLength={100} error={errorFor("reason")} autoFocus />}
-        <WhenField when={when} error={errorFor("happenedAt")} />
-        <NoteField value={note} onChange={setNote} error={errorFor("note")} />
-        {kind === "gift" && user?.role === "worker" && <p className="f-hint">The owner or manager will be asked to approve this.</p>}
+        <Section icon={Icon} title="How many, and why" step="The eggs" done={total !== null && Boolean(picked) && (kind !== "gift" || Boolean(recipient.trim()))}>
+          <EggsField required few={kind !== "gift"} label="How many?" value={amount} onChange={setAmount} error={errorFor("eggs")} />
+          {kind === "gift" && <TextField required label="Who got them?" placeholder="e.g. Mama Njeri" value={recipient} onChange={setRecipient} autoComplete="off" error={errorFor("recipient")} />}
+          <Choices required label={ask} value={picked} options={[...reasons, OTHER].map((r) => ({ value: r, label: r }))} onChange={setPicked} error={picked === OTHER ? undefined : errorFor("reason")} />
+          {picked === OTHER && <TextField required label="Say what" value={typed} onChange={setTyped} maxLength={100} error={errorFor("reason")} autoFocus />}
+        </Section>
+        <Section icon={CalendarClock} title="When" done="auto">
+          <WhenField when={when} error={errorFor("happenedAt")} />
+          <NoteField value={note} onChange={setNote} error={errorFor("note")} />
+          {kind === "gift" && user?.role === "worker" && <p className="f-hint">The owner or manager will be asked to approve this.</p>}
+        </Section>
         <FormError>{refused ?? otherError("eggs", "recipient", "reason", "happenedAt", "note")}</FormError>
         {insists && <TextField label="Record it anyway? Say why" hint="The stock will show below zero until someone counts." value={override} onChange={setOverride} />}
-        <p className="f-hint">In the store now: {formatEggs(eggs.stock)}.</p>
         <Submit busy={busy}>{total ? `Save ${formatEggs(total)}` : "Save"}</Submit>
       </form>
     </Sheet>

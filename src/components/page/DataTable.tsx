@@ -1,19 +1,18 @@
 import type { ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { avatarTone, displayName, initials } from "@/lib/text";
+import { displayName, initials } from "@/lib/text";
 
 /*
  * Shared pieces for list pages (styles: styles/page.css, .dt-*):
- *   <Avatar>      round initials avatar with a stable colour per name
+ *   <Avatar>      round initials avatar
  *   <PersonCell>  avatar + name (Title-Cased when typed in all caps / all lowercase) + a sub line
  *   <SortHeader>  clickable column header with direction arrow
  *   <TablePager>  "Showing 1–25 of 170" + numbered pages
  */
 
 export function Avatar({ name, size = "md" }: { name?: string | null; size?: "sm" | "md" | "lg" }) {
-  const tone = avatarTone(name || "?");
   return (
-    <span className={`dt-av dt-av-${size}`} style={{ background: tone.bg, color: tone.fg }} aria-hidden="true">
+    <span className={`dt-av dt-av-${size}`} aria-hidden="true">
       {initials(name)}
     </span>
   );

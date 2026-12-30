@@ -13,19 +13,4 @@ export function initials(name?: string | null): string {
   return (words[0] ?? "?").slice(0, 2).toUpperCase();
 }
 
-/** Stable soft colour pair for an avatar, picked from the design-system tints. */
-const AVATAR_TONES = [
-  { bg: "#E8EEFB", fg: "#1E3A8A" },
-  { bg: "#E1F5F2", fg: "#0D7468" },
-  { bg: "#FBF3DD", fg: "#8A6410" },
-  { bg: "#F1E8FD", fg: "#6328C4" },
-  { bg: "#FCE7F0", fg: "#A61E5A" },
-  { bg: "#E0F4F7", fg: "#076F88" },
-];
-export function avatarTone(seed: string) {
-  let h = 0;
-  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return AVATAR_TONES[h % AVATAR_TONES.length];
-}
-
 export const kes = (n: number) => `KES ${Math.round(Number(n || 0)).toLocaleString()}`;

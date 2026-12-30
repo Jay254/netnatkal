@@ -25,10 +25,10 @@ export default function CancelEntry({ url, onDone }: { url: string; onDone: () =
   if (!open) return <button type="button" className="f-link" onClick={() => setOpen(true)}>Entered by mistake?</button>;
   return (
     <form className="f-form f-inset" onSubmit={save} noValidate>
-      <TextField label="Why cancel this entry?" hint="It stays in the history, crossed out." value={reason} onChange={setReason} error={errorFor("reason")} autoFocus />
+      <TextField required label="Why cancel this entry?" hint="It stays in the history, crossed out." value={reason} onChange={setReason} error={errorFor("reason")} autoFocus />
       <FormError>{refused ?? otherError("reason")}</FormError>
       {insists && <TextField label="Cancel it anyway? Say why" value={override} onChange={setOverride} />}
-      <div className="f-actions"><button type="button" className="f-btn" onClick={() => setOpen(false)}>Keep it</button><Submit busy={busy}>Cancel entry</Submit></div>
+      <div className="f-actions"><button type="button" className="f-btn" onClick={() => setOpen(false)}>Keep it</button><Submit busy={busy} alone>Cancel entry</Submit></div>
     </form>
   );
 }

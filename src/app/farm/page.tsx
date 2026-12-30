@@ -1,2 +1,2 @@
 "use client";
-export { default } from "@/views/farm/Today";
+export { default } from "@/views/farm/Dashboard";

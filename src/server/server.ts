@@ -1,7 +1,7 @@
 import { PORT } from '@server/lib/env';
 import next from 'next';
 import { buildApp } from '@server/app';
-import prisma, { checkDatabase } from '@server/services/prisma';
+import prisma, { checkDatabase, keepReady } from '@server/services/prisma';
 
 async function main() {
   const web = next({ dev: process.env.NODE_ENV !== 'production', dir: process.cwd(), port: PORT });
@@ -16,8 +16,10 @@ async function main() {
   });
   console.log(`\nNatnate Limited running on http://localhost:${PORT}`);
   if (!(await checkDatabase())) console.error('Database unreachable. Check that it is running and that DATABASE_URL in .env is correct.');
+  const stopTouching = keepReady();
 
   const shutdown = async () => {
+    stopTouching();
     await app.close();
     await prisma.$disconnect();
     process.exit(0);

@@ -2,7 +2,7 @@
 import axios, { type AxiosInstance } from "axios";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Role } from "@shared/schemas";
-import { farmApi, shopApi, whenSignedOut } from "@/services/api";
+import { ASK_AGAIN_MS, farmApi, shopApi, whenSignedOut } from "@/services/api";
 
 type Status = "loading" | "in" | "out" | "unreachable";
 type Session<User> = {
@@ -27,7 +27,7 @@ function makeSession<User>(api: AxiosInstance) {
       set({ status: "out", user: null });
     }, []);
     const ask = useCallback(() => {
-      api.get<{ user: User }>("/auth/session", { timeout: 10_000 })
+      api.get<{ user: User }>("/auth/session")
         .then(({ data }) => signedIn(data.user))
         // Only treat it as signed out when the server said so, not when the connection dropped.
         .catch((err) => set({ status: axios.isAxiosError(err) && err.response?.status === 401 ? "out" : "unreachable", user: null }));
@@ -41,6 +41,13 @@ function makeSession<User>(api: AxiosInstance) {
       whenSignedOut(api, () => set({ status: "out", user: null }));
       ask();
     }, [ask]);
+
+    // Once the connection is back, the page opens by itself.
+    useEffect(() => {
+      if (status !== "unreachable") return;
+      const timer = setInterval(ask, ASK_AGAIN_MS);
+      return () => clearInterval(timer);
+    }, [status, ask]);
 
     const value = useMemo(() => ({ status, user, signedIn, signOut, check }), [status, user, signedIn, signOut, check]);
     return <Context.Provider value={value}>{children}</Context.Provider>;

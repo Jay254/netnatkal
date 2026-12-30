@@ -1,6 +1,23 @@
 # Plan: egg farm management
 
-Status: **approved on 2026-12-29**, with the recommended answers in section 12. Slice 1 is done. Slice 2 is built and waiting for the owner to try it. Slices 10-14 were added the same day, for **one farm**.
+Status: **approved on 2026-12-29**, with the recommended answers in section 12. Slices 10-14 were added the same day, for **one farm**.
+
+On 2026-12-29 the owner asked for every SmartPOS page to be mirrored for the farm at once, so several slices were built together:
+
+| Slice | State |
+| --- | --- |
+| 1 Foundations, 2 Eggs | Built |
+| 3 Selling | Built: cash and typed-in M-Pesa codes, discounts, invoices, cancelling a sale |
+| 3b Go live | **Not started.** Needs a server address and backups |
+| 4 M-Pesa prompts | **Not started.** Needs the Till, the store number and a Daraja account |
+| 5 Customers | Built with "pay the Till, then type the code". Staff check each code. No automatic prompt until slice 4 |
+| 6 Vaccination | Built. The library starts empty: the owner adds real products, and nothing reminds anyone until a vet has checked it |
+| 7 Signs and diseases | **Not started** |
+| 8 Money and reports | Built: expenses, cash box count, reports for any days up to a year, spreadsheet and print. No photos of receipts, no yearly pack |
+| 9 Offline | **Not started** |
+| 10 Feed and stores, 11 Buying | Built. No batches or expiry dates yet |
+| 12 Staff pay | Attendance only. **Pay is not started:** rates must come from KRA or the accountant |
+| 13 Accounts, 14 Birds and grades | **Not started** |
 
 ## 1. How it works, in plain words
 
@@ -8,7 +25,7 @@ Status: **approved on 2026-12-29**, with the recommended answers in section 12. 
 
 **Eggs are a ledger.** Every egg that comes in or goes out is one line. Stock is the sum of the lines; nobody types a stock figure.
 
-**Eggs leave stock when they are handed over.** A paid online order may wait a day. Its eggs are still in the store, so the physical count must include them. The system shows both: "In the store: 60 crates. Paid, waiting for collection: 8. Reserved: 4. Free to sell: 48."
+**Eggs leave stock when they are handed over.** A paid online order may wait a day. Its eggs are still in the store, so the physical count must include them. The system shows both: "In the store: 60 trays. Paid, waiting for collection: 8. Reserved: 4. Free to sell: 48."
 
 **Money is counted when a sale is fully paid.** Reports show eggs *paid for* and eggs *handed over*, with the waiting orders explaining the difference.
 
@@ -33,7 +50,7 @@ Whole numbers only: `eggs` and `shillings` are integers. Records that can be ent
 | Farm | `FlockGroup`, `FlockBatch`, `Place` (house, side, row), `FlockEvent` | `FlockEvent` is a ledger: opening count, arrival, move, death, cull, recount, start or stop laying. Head counts are sums. Each count is marked provisional or confirmed |
 | Eggs | `Collection`, `EggMovement` (built: collected, broken, gift, home use, count) | Movement types when finished: opening, collected, handed over, gift, home use, broken in store, thrown away, returned, count difference, approved adjustment. Each belongs to the *good* or *held* pile |
 | Counting mode | `CountingMode` (mode, from date) | Whole farm or per group. A whole-farm total is never split |
-| Prices | `Price` (per crate, per loose egg, from when, set by) | Never edited, only replaced |
+| Prices | `Price` (per tray, per loose egg, from when, set by) | Never edited, only replaced |
 | Sales | `Sale`, `Reservation`, `Invoice`, `NumberSeries` | The sale stores the price used. Invoice numbers come from a locked counter, so they are never reused |
 | Money | `Payment`, `PaymentAllocation`, `Refund`, `CashMovement`, `DayClose` | A payment can exist with no sale (unmatched). `CashMovement` covers opening cash, cash handed over and cash spent |
 | M-Pesa | `StkRequest`, `PaymentCallback` | Raw callbacks are saved first, then processed. Only the owner can read them |
@@ -46,7 +63,7 @@ Whole numbers only: `eggs` and `shillings` are integers. Records that can be ent
 
 - An M-Pesa receipt number is unique, so a payment can only count once however it arrives.
 - An entry's phone-made id is unique, so sending it twice saves it once.
-- Anything touching stock first takes a lock, so two people cannot sell the same last crate.
+- Anything touching stock first takes a lock, so two people cannot sell the same last tray.
 - Eggs, prices and payments cannot be negative or fractional.
 
 ## 3. Who can do what
@@ -55,7 +72,7 @@ Whole numbers only: `eggs` and `shillings` are integers. Records that can be ent
 | --- | --- | --- | --- | --- |
 | Record collection, breakage, deaths, signs seen, treatments given | yes | yes | yes | |
 | Record a gift | yes | yes | asks, then approved | |
-| See egg stock | yes | yes | crates only, no money | "Available / Limited / Sold out" |
+| See egg stock | yes | yes | trays only, no money | "Available / Limited / Sold out" |
 | Sell, take payments | yes | yes | no | own orders |
 | Hand over an order that is already paid | yes | yes | yes, no prices shown | |
 | Match a Till payment, record a refund | yes | yes | no | |
@@ -75,10 +92,10 @@ Every server route must declare who may use it. A route that declares nothing re
 | Screen | Main job | Slice |
 | --- | --- | --- |
 | Home | Worker: record collection, plus anything due. Manager: today and orders. Owner: dashboard | 1, grows |
-| Record collection | Good and broken eggs, crates + loose, under a minute | 2 |
+| Record collection | Good and broken eggs, trays + loose, under a minute | 2 |
 | Broken, given free, home use | One form, three choices | 2 |
 | Egg stock | In the store, and every movement behind it. Physical count | 2 |
-| Sell | Customer, crates, payment | 3 |
+| Sell | Customer, trays, payment | 3 |
 | Sales and invoices | Find, share, void | 3 |
 | Orders | Waiting, paid, ready, collected | 5 |
 | Payments | Unmatched payments first | 4 |
@@ -93,7 +110,7 @@ Every server route must declare who may use it. A route that declares nothing re
 **Phone navigation**, at most four buttons and "More":
 - Worker: Collect, Broken, Flock, Health
 - Manager: Sell, Orders, Eggs, Health, More
-- Owner: Today, Sell, Payments, Reports, More
+- Owner: Dashboard, Sell, Payments, Reports, More
 
 On a laptop the same items sit in the sidebar.
 
@@ -101,7 +118,7 @@ On a laptop the same items sit in the sidebar.
 
 | Screen | Main job |
 | --- | --- |
-| Order eggs | Price, availability, number of crates, total. Visible without signing in |
+| Order eggs | Price, availability, number of trays, total. Visible without signing in |
 | Sign in or sign up | Phone number and PIN |
 | Pay | M-Pesa prompt, or Till number with "I have paid" and the code |
 | Order status | One clear line on where the order is |
@@ -110,7 +127,7 @@ On a laptop the same items sit in the sidebar.
 
 ## 5. Design direction
 
-- **Shared:** Inter, one spacing and button system, "52 crates + 14 eggs" everywhere, one warm accent (yolk yellow).
+- **Shared:** Schibsted Grotesk headings, Inter Tight text, Azeret Mono small labels, one spacing and button system, "52 trays + 14 eggs" everywhere, one warm accent (yolk yellow).
 - **Staff side:** deep green frame, white work area, large number keypad and +/- buttons, targets at least 56 px, near-black text for bright light.
 - **Customer side:** cream and yolk, the hen, no side menu, one column, one main button per screen. Nobody should mistake one side for the other.
 - **Red means a real problem.** Every state also has an icon and a word.
@@ -153,7 +170,7 @@ Safaricom's own pages could not be opened by our tools, so this comes from a **p
 
 **Cash sales offline: my recommendation is yes, but only from slice 9, cash only, for the owner and manager.** Before that, note the sale on paper and enter it late with the real time. Reasons:
 
-- The phone cannot know the latest stock or reserve eggs, so two phones could sell the same crate.
+- The phone cannot know the latest stock or reserve eggs, so two phones could sell the same tray.
 - Invoice numbers come from the server. An offline sale shows "receipt number to follow".
 
 **If stock conflicts when a phone reconnects:** the sale is accepted, because the eggs have physically gone. If that makes stock negative or eats into a customer's paid order, the owner gets a "needs attention" item to explain or correct. Records of real events are never silently rejected.
@@ -205,7 +222,7 @@ Your order, with three changes marked **(moved)** so slices 1-3 are safe for rea
 | 14. Birds and grades | Sell old hens; sell graded or cracked eggs at their own price | Bird and egg records stay correct after a sale |
 | Later | Version 2 ideas in [backlog.md](backlog.md), one at a time | |
 
-Before slice 6 there are no withdrawal warnings. **Until then, tell staff not to sell eggs from treated birds.**
+Withdrawal warnings work only for medicines that are recorded on the Health page. **Tell staff to record every treatment on the day it is given.**
 
 ## 11. Defaults I am using
 
@@ -224,7 +241,7 @@ Before slice 6 there are no withdrawal warnings. **Until then, tell staff not to
 | 11 | Cracked or graded eggs | Not sold separately. Room left |
 | 12 | Old records | None. Start from opening balances |
 
-Added by me: "Limited" shows below 5 free crates; a paid order not collected in 3 days is flagged to staff, never cancelled by itself; the vaccination warning starts 7 days ahead.
+Added by me: "Limited" shows below 5 free trays; a paid order not collected in 3 days is flagged to staff, never cancelled by itself; the vaccination warning starts 7 days ahead.
 
 ## 12. Questions
 

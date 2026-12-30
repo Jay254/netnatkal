@@ -2,11 +2,11 @@ import { expect, test } from "@playwright/test";
 
 test("a customer sees the price, makes an account and signs back in", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText(/a crate of 30 eggs/)).toBeVisible();
-  await page.getByRole("button", { name: "How many crates?: 1 more" }).click();
+  await expect(page.getByText(/a tray of 30 eggs/)).toBeVisible();
+  await page.getByRole("button", { name: "How many trays?: 1 more" }).click();
   await expect(page.locator(".sh-total")).toContainText("60 eggs");
 
-  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await page.getByRole("link", { name: "Make an account" }).click();
   await page.getByLabel("Your name").fill("Akinyi Buyer");
   await page.getByLabel("Phone number").fill("0733 000 001");
@@ -19,13 +19,13 @@ test("a customer sees the price, makes an account and signs back in", async ({ p
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Make account" }).click();
 
-  await expect(page.getByRole("heading", { name: "Your details" })).toBeVisible();
+  await page.getByRole("link", { name: "Akinyi, your details" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await page.getByLabel("Phone number").fill("+254733000001");
   await page.getByLabel("Your 6-number PIN").fill("719355");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Your details" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Akinyi, your details" })).toBeVisible();
 
   // Being a customer opens nothing on the farm side.
   await page.goto("/farm/flock");

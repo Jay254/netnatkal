@@ -22,39 +22,39 @@ The owner sent this list on 2026-12-29. All slices, including 10-14, are in the 
 | egg_grading | `grade` on egg movements. Room is left | 14 |
 | egg_inventory | Worked out from `EggMovement` | 2, built |
 | **Feeds** | | |
-| feed_types | `Item` of kind feed | 10 |
-| feed_inventory | Worked out from `ItemMovement` | 10 |
-| feed_purchases | `GoodsReceived` | 10 |
-| feed_consumption | `ItemMovement` of type used, with the group | 10 |
+| feed_types | `Item` of kind feed | 10, built |
+| feed_inventory | Worked out from `ItemMovement` | 10, built |
+| feed_purchases | `Purchase` and its lines | 11, built |
+| feed_consumption | `ItemMovement` of type used, with the group | 10, built |
 | **Healthcare** | | |
-| vaccines | `Product` (source, vet name, approval) | 6 |
-| vaccination_schedules | `ScheduleRule`, a draft until approved with the vet's name | 6 |
-| vaccination_records, treatments | `Treatment`, `Withdrawal` | 6 |
+| vaccines | `HealthProduct` and `Photo` (source, vet name, approval) | 6, built |
+| vaccination_schedules | `HealthRule` for each `FlockBatch`, a draft until approved with the vet's name | 6, built |
+| vaccination_records, treatments | `Treatment`; held eggs are `EggMovement` lines | 6, built |
 | **Inventory** | | |
-| inventory_items | `Item` (feed, medicine, crates, other supplies) | 10 |
-| stock_batches | `ItemBatch` (expiry date) | 10 |
-| stock_movements, stock_adjustments | `ItemMovement`. An adjustment is a movement with a reason and an approver | 10 |
+| inventory_items | `Item` (feed, medicine, packing, other supplies) | 10, built |
+| stock_batches | `ItemBatch` (expiry date) | 10, not built yet |
+| stock_movements, stock_adjustments | `ItemMovement`. An adjustment is a count: the difference is worked out | 10, built |
 | **Procurement** | | |
-| suppliers | `Supplier` | 8 |
-| goods_received | `GoodsReceived` | 10 |
-| purchase_orders, supplier_invoices | `PurchaseOrder`, `SupplierBill` | 11 |
+| suppliers | `Supplier` | 8, built |
+| goods_received | `Purchase` once received, with `ItemMovement` lines | 11, built |
+| purchase_orders, supplier_invoices | `Purchase`: one record from order to paid bill | 11, built |
 | **Human resources** | | |
 | employees | `Staff`, plus people who never sign in | 12 |
-| attendance | `Attendance` | 12 |
+| attendance | `Attendance` | 12, built |
 | salary_structures, payroll, payslips | `PayRate`, `PayRun`, `Payslip` | 12 |
 | **Finance** | | |
-| payments, customer_payments | `Payment` and `PaymentAllocation` (one pair, so money is never counted twice) | 3 |
-| expenses | `Expense` | 8 |
-| transactions | `CashMovement`, `DayClose` | 8 |
+| payments, customer_payments | `Payment`, always for one sale until slice 4 brings unmatched Till payments | 3, built |
+| expenses | `Expense` | 8, built |
+| transactions | Worked out from `Payment` and `Expense`; cash box counts are `CashClose` | 8, built |
 | accounts, journals, journal_entries | Double-entry books, written automatically from sales, bills and pay | 13 |
 | **Sales** | | |
 | customers | `Customer` | 1, built |
-| sales_orders, sales_items | `Sale`, `SaleLine` | 3 |
-| invoices | `Invoice` (not a KRA eTIMS invoice) | 3 |
+| sales_orders, sales_items | `Sale` (eggs only, so it needs no lines) | 3, built |
+| invoices | The `Sale` with its number from `NumberSeries` (not a KRA eTIMS invoice) | 3, built |
 | **System** | | |
 | audit_logs | `AuditEvent` | 1, built |
 | settings | `BusinessDetails`, `Price`, `CountingMode` (typed and dated instead of a loose key/value table) | 1, built |
-| notifications | `Notification`, first for the vaccination reminders | 6 |
+| notifications | Worked out when the dashboard opens, so nothing is stored. Messages to phones (SMS) need a provider | 6, in the app only |
 | attachments | `Attachment`, first for product photos | 6 |
 
 ## Slices this list added, after slice 9

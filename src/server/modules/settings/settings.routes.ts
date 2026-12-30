@@ -32,7 +32,7 @@ export default async function settingsRoutes(app: FastifyInstance) {
       const before = await priceAt(now, tx);
       const created = await tx.price.create({ data: { perCrate, perLooseEgg, effectiveFrom: effectiveFrom ?? now, setById: req.staff.id } });
       await audit(tx, req, {
-        action: 'Set the egg price', description: `KES ${perCrate} a crate, KES ${perLooseEgg} an egg`, entity: 'prices', entityId: created.id,
+        action: 'Set the egg price', description: `KES ${perCrate} a tray, KES ${perLooseEgg} an egg`, entity: 'prices', entityId: created.id,
         before: before && { perCrate: before.perCrate, perLooseEgg: before.perLooseEgg }, after: { perCrate, perLooseEgg, effectiveFrom: created.effectiveFrom },
       });
       return created;
@@ -41,16 +41,16 @@ export default async function settingsRoutes(app: FastifyInstance) {
   });
 
   app.get('/business', { config: { access: OWNER_MANAGER } }, async () => {
-    const { name, phone, location, kraPin } = await prisma.businessDetails.findUniqueOrThrow({ where: { id: 1 } });
-    return { name, phone, location, kraPin };
+    const { name, phone, location, kraPin, till, vetName, vetPhone } = await prisma.businessDetails.findUniqueOrThrow({ where: { id: 1 } });
+    return { name, phone, location, kraPin, till, vetName, vetPhone };
   });
 
   app.put('/business', ownerOnly, async (req) => {
     const input = read(businessSchema, req.body);
     await prisma.$transaction(async (tx) => {
-      const { name, phone, location, kraPin } = await tx.businessDetails.findUniqueOrThrow({ where: { id: 1 } });
+      const { name, phone, location, kraPin, till, vetName, vetPhone } = await tx.businessDetails.findUniqueOrThrow({ where: { id: 1 } });
       await tx.businessDetails.update({ where: { id: 1 }, data: input });
-      await audit(tx, req, { action: 'Changed business details', entity: 'business_details', entityId: '1', before: { name, phone, location, kraPin }, after: input });
+      await audit(tx, req, { action: 'Changed business details', entity: 'business_details', entityId: '1', before: { name, phone, location, kraPin, till, vetName, vetPhone }, after: input });
     });
     return input;
   });
@@ -92,8 +92,14 @@ export default async function settingsRoutes(app: FastifyInstance) {
     return { price: Boolean(price?.setById), business: Boolean(business.phone && business.location), team: team > 0, eggs: eggs > 0, demoData: demo.some((n) => n > 0) };
   });
 
-  app.get('/activity', ownerOnly, async () => {
-    const events = await prisma.auditEvent.findMany({ orderBy: { createdAt: 'desc' }, take: 100 });
+  app.get<{ Querystring: { find?: string; before?: string } }>('/activity', ownerOnly, async (req) => {
+    const find = req.query.find?.trim();
+    const before = req.query.before && !Number.isNaN(Date.parse(req.query.before)) ? new Date(req.query.before) : null;
+    const has = { contains: find, mode: 'insensitive' } as const;
+    const events = await prisma.auditEvent.findMany({
+      where: { ...(before && { createdAt: { lt: before } }), ...(find && { OR: [{ userName: has }, { action: has }, { description: has }] }) },
+      orderBy: { createdAt: 'desc' }, take: 100,
+    });
     return { events: events.map((e) => ({ id: e.id, at: e.createdAt, who: e.userName, customer: Boolean(e.customerId), action: e.action, description: e.description })) };
   });
 }

@@ -28,7 +28,7 @@ function Answer({ gift, onDone }: { gift: EggEntry; onDone: () => void }) {
       <p className="fa-note">{gift.reason}{gift.gift!.value != null && `, worth ${kes(gift.gift!.value)}`}. Entered by {gift.enteredBy}, {formatMoment(gift.happenedAt)}{gift.note && `. “${gift.note}”`}</p>
       {refusing ? (
         <form className="f-form f-inset" onSubmit={(e: FormEvent) => { e.preventDefault(); void send(false); }} noValidate>
-          <TextField label="Why not?" hint="The eggs stay out of the stock. If they never left, cancel the entry on the Eggs page instead." value={note} onChange={setNote} error={errorFor("note")} autoFocus />
+          <TextField label="Why not?" hint="The eggs stay out of the stock. If they never left, cancel the entry on the Eggs collection page instead." value={note} onChange={setNote} error={errorFor("note")} autoFocus />
           <FormError>{otherError("note")}</FormError>
           <div className="f-actions"><button type="button" className="f-btn" onClick={() => setRefusing(false)}>Back</button><Submit busy={busy}>Not approved</Submit></div>
         </form>
@@ -50,7 +50,7 @@ export default function GiftsWaiting({ gifts, onDone }: { gifts: EggEntry[]; onD
   if (gifts.length === 0) return null;
   return (
     <section className="fa-card" aria-label="Gifts to approve">
-      <header className="fa-card-head"><h2>Gifts to approve</h2><Gift size={22} aria-hidden="true" /></header>
+      <header className="fa-card-head"><span className="fa-icon gift"><Gift size={21} aria-hidden="true" /></span><h2>Gifts to approve</h2><span className="fa-count tone-gold">{gifts.length}</span></header>
       <ul className="fa-asks">{gifts.map((g) => <Answer key={g.id} gift={g} onDone={onDone} />)}</ul>
     </section>
   );

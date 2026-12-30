@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { UserRound } from "lucide-react";
+import { ReceiptText, UserRound } from "lucide-react";
 import { CustomerProvider, useCustomer } from "@/context/session";
 import FarmMark from "@/components/FarmMark";
 import { Link } from "@/lib/router";
@@ -12,9 +12,12 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <div className="sh">
       <header className="sh-top">
-        <Link to="/" className="sh-brand"><FarmMark size={40} /> Natnate Limited</Link>
+        <Link to="/" className="sh-brand"><FarmMark size={48} /> Natnate Limited</Link>
         {status !== "loading" && (
-          <Link to={user ? "/account" : "/signin"} className="sh-me"><UserRound size={20} aria-hidden="true" /> {user ? user.name.split(" ")[0] : "Sign in"}</Link>
+          <nav className="sh-nav" aria-label="Your account">
+            {user && <Link to="/orders" className="sh-me"><ReceiptText size={20} aria-hidden="true" /> Orders</Link>}
+            <Link to={user ? "/account" : "/signin"} className={`sh-me${user ? " mine" : ""}`} aria-label={user ? `${user.name.split(" ")[0]}, your details` : undefined}><UserRound size={20} aria-hidden="true" /> <span>{user ? user.name.split(" ")[0] : "Sign in"}</span></Link>
+          </nav>
         )}
       </header>
       <main className="sh-main">{children}</main>

@@ -3,6 +3,7 @@ import bcrypt from 'bcrypt';
 import type { Laying, Prisma } from '@prisma/client';
 import { addDays, dayStart, farmDay } from '@shared/time';
 import prisma from '@server/services/prisma';
+import { loadDemoBusiness, wipeDemoBusiness } from './business';
 import { DEMO_CUSTOMER, DEMO_PASSWORD, DEMO_PIN, DEMO_STAFF } from './people';
 
 /*
@@ -49,10 +50,11 @@ export async function loadDemo() {
       });
     }
     await loadDemoEggs(tx);
+    await loadDemoBusiness(tx);
   }, { timeout: 60_000 });
 }
 
-/** Two days of eggs at the farm's usual 50 to 55 crates, and a gift waiting for approval. Only into an empty record. */
+/** Two days of eggs at the farm's usual 50 to 55 trays, and a gift waiting for approval. Only into an empty record. */
 async function loadDemoEggs(tx: Prisma.TransactionClient) {
   if (await tx.eggMovement.count()) return;
   const at = (daysAgo: number, hour: number) => new Date(dayStart(addDays(farmDay(), -daysAgo)).getTime() + hour * 3_600_000);
@@ -75,9 +77,10 @@ async function loadDemoEggs(tx: Prisma.TransactionClient) {
 /** Removes demo rows. Anything real people have since added to is kept, and stops being marked as demo. */
 export async function wipeDemo() {
   return prisma.$transaction(async (tx) => {
+    await wipeDemoBusiness(tx);
     await tx.eggMovement.deleteMany({ where: { demo: true } });
-    const groups = await tx.flockGroup.findMany({ where: { demo: true }, include: { events: { where: { demo: false }, take: 1 }, collections: { where: { movement: { demo: false } }, take: 1 } } });
-    const isUsed = (g: (typeof groups)[number]) => g.events.length + g.collections.length > 0;
+    const groups = await tx.flockGroup.findMany({ where: { demo: true }, include: { events: { where: { demo: false }, take: 1 }, collections: { where: { movement: { demo: false } }, take: 1 }, batches: { take: 1 } } });
+    const isUsed = (g: (typeof groups)[number]) => g.events.length + g.collections.length + g.batches.length > 0;
     const kept = groups.filter(isUsed);
     const gone = groups.filter((g) => !isUsed(g)).map((g) => g.id);
     await tx.flockEvent.deleteMany({ where: { demo: true, groupId: { in: gone } } });
@@ -90,7 +93,9 @@ export async function wipeDemo() {
     // A price nobody set is the demo one.
     await tx.price.deleteMany({ where: { setById: null } });
     // Demo staff who recorded something real are turned off instead, so the record still says who did it.
-    const used = { OR: [{ flockEvents: { some: {} } }, { flockVoids: { some: {} } }, { eggEntries: { some: {} } }, { eggVoids: { some: {} } }, { eggApprovals: { some: {} } }, { collected: { some: {} } }] };
+    const used = { OR: [{ flockEvents: { some: {} } }, { flockVoids: { some: {} } }, { eggEntries: { some: {} } }, { eggVoids: { some: {} } }, { eggApprovals: { some: {} } }, { collected: { some: {} } },
+      { sales: { some: {} } }, { handovers: { some: {} } }, { saleVoids: { some: {} } }, { payments: { some: {} } }, { verified: { some: {} } }, { expenses: { some: {} } }, { expenseVoids: { some: {} } },
+      { cashCloses: { some: {} } }, { itemEntries: { some: {} } }, { itemVoids: { some: {} } }, { purchases: { some: {} } }, { attendance: { some: {} } }, { attendanceEdits: { some: {} } }, { treatments: { some: {} } }, { treatmentVoids: { some: {} } }, { treatmentsGiven: { some: {} } }, { approvals: { some: {} } }] };
     const demoStaff = await tx.staff.findMany({ where: { demo: true, ...used }, select: { id: true } });
     await tx.staffSession.deleteMany({ where: { staff: { demo: true } } });
     await tx.staff.updateMany({ where: { id: { in: demoStaff.map((s) => s.id) } }, data: { active: false, demo: false } });

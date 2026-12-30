@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { StaffProvider, useStaff } from "@/context/session";
 import AppShell from "@/components/layout/AppShell";
-import { NAVIGATION } from "@/components/layout/navigation";
+import { findActiveItem, NAVIGATION } from "@/components/layout/navigation";
 import { LoadFailed } from "@/components/form/States";
 import Loader from "@/components/ui/loader";
 import { Navigate } from "@/lib/router";
@@ -22,7 +22,7 @@ function Frame({ children }: { children: ReactNode }) {
   if (!user) return <Navigate to="/farm/login" replace />;
   if (user.mustChangePassword) return <FirstPassword />;
   // The server refuses too; this only avoids showing a page that couldn't load anything.
-  const page = NAVIGATION.find((item) => item.path !== "/farm" && pathname.startsWith(item.path));
+  const page = findActiveItem(NAVIGATION, pathname);
   if (page && !page.roles.includes(user.role)) return <Navigate to="/farm" replace />;
   return <AppShell>{children}</AppShell>;
 }

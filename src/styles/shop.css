@@ -5,12 +5,11 @@
 }
 .sh:has(.sh-home) { background: var(--gold); }
 .sh p, .sh h1, .sh h2 { margin: 0; }
-.sh h1, .sh h2, .sh-brand, .sh-price b, .sh-total b { font-family: var(--font-shop), var(--font-sans); }
+.sh h1, .sh h2, .sh-brand, .sh-price b, .sh-total b { font-family: var(--font-display); }
 .sh-top, .sh-main { width: 100%; max-width: 1120px; margin: 0 auto; padding-inline: 20px; }
 .sh-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 14px; }
 .sh-brand { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: 20px; font-weight: 700; color: inherit; text-decoration: none; }
-.sh:has(.sh-home) .sh-brand svg rect { fill: var(--sh-ink); }
-.sh-me { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 99px; background: #fff; font-size: 16px; font-weight: 600; color: inherit; text-decoration: none; }
+.sh-me { flex-shrink: 0; white-space: nowrap; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 99px; background: #fff; font-size: 16px; font-weight: 600; color: inherit; text-decoration: none; }
 .sh:not(:has(.sh-home)) .sh-me { box-shadow: inset 0 0 0 1.5px var(--sh-line); }
 .sh-main { display: grid; align-content: start; grid-template-columns: minmax(0, 1fr); gap: 20px; padding-block: 0 32px; }
 .sh-main > :not(.sh-home) { width: 100%; max-width: 480px; margin-inline: auto; }
@@ -19,7 +18,7 @@
 /* ── First page: the hen's side and the order side ── */
 .sh-home { display: grid; grid-template-columns: minmax(0, 1fr); }
 .sh-hero { position: relative; height: 336px; }
-.sh-hero h1 { position: relative; z-index: 1; max-width: 7em; padding-top: 6px; font-size: clamp(38px, 11.5vw, 54px); font-weight: 800; line-height: .95; letter-spacing: -.025em; }
+.sh-hero h1 { position: relative; z-index: 1; max-width: 7em; padding-top: 6px; font-size: clamp(38px, 11.5vw, 54px); font-weight: 500; line-height: .95; letter-spacing: -.025em; }
 .sh-stack { position: absolute; right: -6px; bottom: 0; width: 196px; }
 .sh-stack .hen { width: 100%; margin-bottom: -13%; }
 .sh-trays { position: relative; width: 82%; margin: 0 auto; }
@@ -35,14 +34,14 @@
 
 .sh-card { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 26px 22px; border-radius: 28px; background: #fff; }
 .sh-main > .sh-card, .sh-perched .sh-card { box-shadow: inset 0 0 0 1.5px var(--sh-line); }
-.sh-card h1 { font-size: 34px; font-weight: 800; letter-spacing: -.02em; line-height: 1.05; }
-.sh-card h2 { font-size: 23px; font-weight: 700; }
+.sh-card h1 { font-size: 34px; font-weight: 500; letter-spacing: -.02em; line-height: 1.05; }
+.sh-card h2 { font-size: 23px; font-weight: 500; }
 .sh-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
-.sh-price b { font-size: 60px; font-weight: 800; line-height: .95; letter-spacing: -.03em; }
-.sh-price small { font-size: 24px; font-weight: 700; letter-spacing: 0; }
+.sh-price b { font-size: 60px; font-weight: 500; line-height: .95; letter-spacing: -.03em; }
+.sh-price small { font-size: 24px; font-weight: 500; letter-spacing: 0; }
 .sh-price span { font-weight: 500; color: var(--sh-brown); }
 .sh-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 18px; border-top: 2px dashed var(--sh-line); }
-.sh-total b { font-size: 32px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.sh-total b { font-size: 32px; font-weight: 500; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .sh-soon { font-size: 16px; line-height: 1.5; }
 .sh-where { display: flex; align-items: flex-start; gap: 8px; padding-top: 16px; border-top: 1.5px solid var(--sh-line); font-size: 16px; line-height: 1.4; color: var(--sh-brown); }
 .sh-where svg { flex-shrink: 0; }
@@ -54,8 +53,7 @@
 
 .sh-text { line-height: 1.6; }
 .sh-text ul { margin: 0; padding-left: 20px; list-style: disc; display: grid; gap: 8px; }
-.sh .f-input, .sh .f-step, .sh .f-btn { border-radius: 16px; }
-.sh .f-input, .sh .f-step { border-color: #9A8557; }
+.sh { --f-line: #9A8557; --ring: rgba(107, 67, 0, .28); --green: var(--sh-ink); }
 .sh .f-hint { color: var(--sh-brown); }
 .sh .f-btn-main { background: var(--sh-ink); border-color: var(--sh-ink); }
 .sh .f-btn-main:hover { background: #46351A; }
@@ -72,3 +70,25 @@
   .sh-card { padding: 34px 32px; }
 }
 @media (max-width: 350px) { .sh-hero { height: 300px; } .sh-stack { width: 170px; } }
+
+/* ── Orders ── */
+.sh-nav { display: flex; gap: 8px; }
+@media (max-width: 480px) { .sh-nav .mine { width: 48px; padding: 0; justify-content: center; } .sh-nav .mine span { display: none; } .sh:has(.mine) .sh-brand { font-size: 18px; } }
+.sh-order { gap: 20px; }
+.sh-order > .pill { justify-self: start; margin-bottom: -8px; }
+.sh .pill { font-size: 14.5px; }
+.sh .pill-amber { color: #7A4B00; } .sh .pill-gray { color: #4A4A42; }
+.sh-back { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; font-weight: 600; color: var(--sh-brown); text-decoration: none; }
+.sh-orders { list-style: none; margin: 0; padding: 0; }
+.sh-orders li { border-top: 1.5px solid var(--sh-line); }
+.sh-orders a { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; color: inherit; text-decoration: none; }
+.sh-orders b { display: block; font-size: 18px; }
+.sh-orders small { display: block; margin: 2px 0 8px; font-size: 15px; color: var(--sh-brown); }
+.sh-orders em { font-style: normal; }
+.sh-left { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 16px; }
+.sh-left b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.sh-till { display: grid; gap: 14px; padding: 18px; border-radius: 20px; background: #FFF1C9; line-height: 1.45; }
+.sh-till dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.sh-till dt { font-size: 15px; color: var(--sh-brown); }
+.sh-till dd { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 500; letter-spacing: -.01em; }
+.sh-card > .f-link { justify-self: center; }

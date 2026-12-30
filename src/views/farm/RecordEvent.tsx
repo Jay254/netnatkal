@@ -1,7 +1,8 @@
 import { useId, useState, type FormEvent } from "react";
-import { AlertCircle, ArrowLeftRight, ClipboardCheck, Egg, Feather, PackageMinus, Truck, type LucideIcon } from "lucide-react";
+import { AlertCircle, ArrowLeftRight, CalendarClock, ClipboardCheck, Egg, Feather, MapPin, PackageMinus, Truck, type LucideIcon } from "lucide-react";
 import { flockEventSchema, LAYING, type FlockEventInput, type LayingStatus } from "@shared/schemas";
 import { Choices, FormError, NumberField, SelectField, Submit, Tick } from "@/components/form/Fields";
+import Section from "@/components/form/Section";
 import Sheet from "@/components/form/Sheet";
 import { NoteField, useWhen, WhenField } from "@/components/form/When";
 import { uuid } from "@/lib/uuid";
@@ -104,52 +105,57 @@ export default function RecordEvent({ flock, type: fixedType, groupId: startGrou
 
   const map = cells.length > 0 && !elsewhere;
   return (
-    <Sheet title={about.title} onClose={onClose} onBack={fixedType ? undefined : () => pickType(null)}>
+    <Sheet icon={about.Icon} title={about.title} onClose={onClose} onBack={fixedType ? undefined : () => pickType(null)}>
       <form className="f-form" onSubmit={save} noValidate>
-        {!startGroup && flock.groups.length > 1 && (flock.groups.length > 6 ? (
-          <SelectField label="Which group?" value={groupId} onChange={pickGroup} error={errorFor("groupId")}>
-            <option value="">Choose a group</option>
-            {flock.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-          </SelectField>
-        ) : (
-          <Choices label="Which group?" value={groupId || null} options={flock.groups.map((g) => ({ value: g.id, label: g.name, hint: birdWords(g.birds) }))} onChange={pickGroup} error={errorFor("groupId")} />
-        ))}
+        <Section icon={MapPin} title="Which birds" done={Boolean(groupId && placeId) && (type !== "move" || Boolean(toPlaceId))}>
+          {!startGroup && flock.groups.length > 1 && (flock.groups.length > 6 ? (
+            <SelectField required label="Which group?" value={groupId} onChange={pickGroup} error={errorFor("groupId")}>
+              <option value="">Choose a group</option>
+              {flock.groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+            </SelectField>
+          ) : (
+            <Choices required label="Which group?" value={groupId || null} options={flock.groups.map((g) => ({ value: g.id, label: g.name, hint: birdWords(g.birds) }))} onChange={pickGroup} error={errorFor("groupId")} />
+          ))}
 
-        {group && !anywhere && group.birds === 0 && <FormError>This group has no birds recorded yet. Record a head count first.</FormError>}
-        {group && anywhere && usable.length === 0 && <FormError>Add a place for birds first.</FormError>}
-        {group && map && (
-          <div className="f-field">
-            <p className="f-label">{type === "move" ? "Moved from where?" : "Where?"}</p>
-            <CageMap label="Where?" cells={cells} pick={{ name: mapName, value: placeId, onPick: setPlaceId, needsBirds: !anywhere }} />
-            {errorFor("placeId") && <p className="f-error"><AlertCircle size={16} aria-hidden="true" /> {errorFor("placeId")}</p>}
-            {anywhere && usable.length > cells.length && <button type="button" className="f-link" onClick={() => { setElsewhere(true); setPlaceId(""); }}>Somewhere else</button>}
-          </div>
-        )}
-        {group && !map && anywhere && usable.length > 0 && (
-          <SelectField label="Where?" value={placeId} onChange={setPlaceId} error={errorFor("placeId")}>
-            <option value="">Choose a place</option>
-            {usable.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </SelectField>
-        )}
-        {type === "move" && (
-          <SelectField label="Moved to where?" value={toPlaceId} onChange={setToPlaceId} error={errorFor("toPlaceId")}>
-            <option value="">Choose a place</option>
-            {usable.filter((p) => p.id !== placeId).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </SelectField>
-        )}
-
-        {type === "status"
-          ? <Choices label="Are they laying?" value={laying} options={LAYING.map((v) => ({ value: v, label: LAYING_LABELS[v] }))} onChange={setLaying} error={errorFor("laying")} />
-          : (
-            <NumberField
-              label={about.ask} value={birds} onChange={setBirds} error={errorFor("birds")}
-              hint={takesAway && place && birds !== null && birds <= here ? `${count(here)} here now. ${count(here - birds)} left after this.` : type === "count" && place && birds !== null && here > 0 ? `The record says ${count(here)}.` : undefined}
-            />
+          {group && !anywhere && group.birds === 0 && <FormError>This group has no birds recorded yet. Record a head count first.</FormError>}
+          {group && anywhere && usable.length === 0 && <FormError>Add a place for birds first.</FormError>}
+          {group && map && (
+            <div className="f-field">
+              <p className="f-label">{type === "move" ? "Moved from where?" : "Where?"}</p>
+              <CageMap label="Where?" cells={cells} pick={{ name: mapName, value: placeId, onPick: setPlaceId, needsBirds: !anywhere }} />
+              {errorFor("placeId") && <p className="f-error"><AlertCircle size={16} aria-hidden="true" /> {errorFor("placeId")}</p>}
+              {anywhere && usable.length > cells.length && <button type="button" className="f-link" onClick={() => { setElsewhere(true); setPlaceId(""); }}>Somewhere else</button>}
+            </div>
           )}
-        {type === "count" && <Tick label="This is an estimate. We will count properly later." checked={provisional} onChange={setProvisional} />}
+          {group && !map && anywhere && usable.length > 0 && (
+            <SelectField required label="Where?" value={placeId} onChange={setPlaceId} error={errorFor("placeId")}>
+              <option value="">Choose a place</option>
+              {usable.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </SelectField>
+          )}
+          {type === "move" && (
+            <SelectField required label="Moved to where?" value={toPlaceId} onChange={setToPlaceId} error={errorFor("toPlaceId")}>
+              <option value="">Choose a place</option>
+              {usable.filter((p) => p.id !== placeId).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </SelectField>
+          )}
 
-        <WhenField when={when} error={errorFor("happenedAt")} />
-        <NoteField value={note} onChange={setNote} error={errorFor("note")} />
+        </Section>
+        <Section icon={about.Icon} title="What happened" done={type === "status" ? Boolean(laying) : birds !== null}>
+          {type === "status"
+            ? <Choices required label="Are they laying?" value={laying} options={LAYING.map((v) => ({ value: v, label: LAYING_LABELS[v] }))} onChange={setLaying} error={errorFor("laying")} />
+            : (
+              <NumberField required label={about.ask} value={birds} onChange={setBirds} error={errorFor("birds")}
+                hint={takesAway && place && birds !== null && birds <= here ? `${count(here)} here now. ${count(here - birds)} left after this.` : type === "count" && place && birds !== null && here > 0 ? `The record says ${count(here)}.` : undefined}
+              />
+            )}
+          {type === "count" && <Tick label="This is an estimate. We will count properly later." checked={provisional} onChange={setProvisional} />}
+
+        </Section>
+        <Section icon={CalendarClock} title="When" done="auto">
+          <WhenField when={when} error={errorFor("happenedAt")} />
+          <NoteField value={note} onChange={setNote} error={errorFor("note")} />
+        </Section>
         <FormError>{otherError(...(startGroup ? [] : ["groupId"]), "placeId", "toPlaceId", "birds", "laying", "happenedAt", "note")}</FormError>
         <Submit busy={busy}>{birds ? about.save(count(birds)) : "Save"}</Submit>
       </form>
