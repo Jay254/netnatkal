@@ -1,7 +1,7 @@
 import animate from "tailwindcss-animate";
 
 /**
- * Natnate Limited theme (see src/styles/design.css for the CSS tokens and component classes).
+ * Netnat & Kal Limited theme (see src/styles/design.css for the CSS tokens and component classes).
  *
  * Pages are written with Tailwind's stock palette (gray-*, blue-*, emerald-*, ...). Rather than rewrite
  * every class, those palettes are re-pointed at the design system's colours here, so the whole app

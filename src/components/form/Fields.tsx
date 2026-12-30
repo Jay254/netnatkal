@@ -1,16 +1,11 @@
 import { use, useCallback, useId, type ComponentProps, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, Check, Gauge, Mail, Minus, Phone, Plus } from "lucide-react";
+import { AlertCircle, CalendarDays, Check, Gauge, Mail, Minus, Phone, Plus } from "lucide-react";
 import AppLoader from "@/components/shared/AppLoader";
 import { SheetClose, SheetSteps } from "./sheet-close";
 
 /* Form pieces sized for thumbs, for both sides of the app (styles: .f-* in styles/forms.css). */
 
-/** "KE" for "Kenya Eggs": the tile on a choice card. */
-const initials = (name: string) => {
-  const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2)).toUpperCase();
-};
 const OPTIONAL = " (optional)";
 
 type Layout = {
@@ -49,6 +44,35 @@ export function TextField({ label, hint, error, required, half, onChange, ...inp
   return (
     <Wrap id={id} label={label} hint={hint} error={error} required={required} half={half}>
       {Icon ? <span className="f-with-icon">{box}<Icon size={18} aria-hidden="true" /></span> : box}
+    </Wrap>
+  );
+}
+
+const FARM_DATE: Intl.DateTimeFormatOptions = { timeZone: "Africa/Nairobi", weekday: "short", day: "numeric", month: "short", year: "numeric" };
+/** "Wed, 30 Dec 2026", or with the time "Wed, 30 Dec 2026, 14:05": the same on every phone, whatever its language. */
+const shownDate = (value: string, time?: boolean) => {
+  const at = new Date(time ? `${value}:00+03:00` : `${value}T00:00:00+03:00`);
+  if (!value || Number.isNaN(at.getTime())) return "";
+  return time ? at.toLocaleString("en-KE", { ...FARM_DATE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : at.toLocaleDateString("en-KE", FARM_DATE);
+};
+
+/**
+ * A day (YYYY-MM-DD), or with `time` a day and time (YYYY-MM-DDTHH:mm, Nairobi). The box shows the date the farm's way;
+ * the phone's own picker sits under it, unseen, and opens on a tap.
+ */
+export function DateField({ label, hint, error, required, half, value, onChange, time, min, max }: FieldProps & { value: string; onChange: (v: string) => void; time?: boolean; min?: string; max?: string }) {
+  const id = useId();
+  const shown = shownDate(value, time);
+  return (
+    <Wrap id={id} label={label} hint={hint} error={error} required={required} half={half}>
+      <span className="f-date">
+        <input
+          className="f-input" type={time ? "datetime-local" : "date"} value={value} min={min} max={max} {...describe(id, { hint, error, required })}
+          onChange={(e) => onChange(e.target.value)}
+          onClick={(e) => { try { e.currentTarget.showPicker(); } catch { /* the browser opens its own */ } }}
+        />
+        <span className={`f-input f-date-face${shown ? "" : " empty"}`} aria-hidden="true"><CalendarDays size={18} />{shown || (time ? "Choose a day and time" : "Choose a day")}</span>
+      </span>
     </Wrap>
   );
 }
@@ -104,7 +128,7 @@ export function Choices<T extends string>({ label, error, required, half, value,
         {options.map((o) => (
           <label key={o.value} className={`f-choice${o.value === value ? " on" : ""}`}>
             <input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} />
-            {cards && <span className="fm-card-tile" aria-hidden="true">{o.value === value ? <Check size={15} strokeWidth={3} /> : initials(o.label)}</span>}
+            {cards && <span className="fm-card-tile" aria-hidden="true">{o.value === value && <Check size={15} strokeWidth={3} />}</span>}
             <span><b>{o.label}</b>{o.hint && <small>{o.hint}</small>}</span>
           </label>
         ))}

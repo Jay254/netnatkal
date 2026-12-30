@@ -4,7 +4,7 @@ import { formatEggs } from "@shared/eggs";
 import { ageInDays, ageText, dueOf, warnings } from "@shared/health";
 import { treatmentSchema } from "@shared/schemas";
 import { farmDay, formatDay } from "@shared/time";
-import { FormError, NumberField, SelectField, Submit, TextField, Tick } from "@/components/form/Fields";
+import { DateField, FormError, NumberField, SelectField, Submit, TextField, Tick } from "@/components/form/Fields";
 import Section from "@/components/form/Section";
 import Sheet from "@/components/form/Sheet";
 import { NoteField, useWhen, WhenField } from "@/components/form/When";
@@ -116,7 +116,7 @@ export default function GiveTreatment({ health, start, onClose, onSaved }: { hea
 
             </Section>
             <Section icon={ShieldCheck} title="Check the bottle" step="Check" done={ready && Boolean(expiresOn || noExpiry) && !(worker && stops.length > 0)}>
-              {!noExpiry && <TextField required label="Expiry date on the bottle" type="date" value={expiresOn} onChange={(v) => { setExpiresOn(v); setTicked((t) => t.filter((x) => x !== "date")); }} hint="If it shows only a month, choose the last day of that month." error={errorFor("expiresOn")} />}
+              {!noExpiry && <DateField required label="Expiry date on the bottle" value={expiresOn} onChange={(v) => { setExpiresOn(v); setTicked((t) => t.filter((x) => x !== "date")); }} hint="If it shows only a month, choose the last day of that month." error={errorFor("expiresOn")} />}
               {!expiresOn && <Tick label="I can't find an expiry date" checked={noExpiry} onChange={setNoExpiry} />}
               {stops.length > 0 && (
                 <div className="fh-stop" role="alert">

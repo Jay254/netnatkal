@@ -3,6 +3,7 @@ import { useParams } from "next/navigation";
 import { ArrowLeft, Clock, MapPin, Phone, Printer } from "lucide-react";
 import { formatEggs, splitEggs } from "@shared/eggs";
 import { claimSchema } from "@shared/schemas";
+import { lastHeldDay } from "@shared/sales";
 import { FormError, Submit, TextField } from "@/components/form/Fields";
 import { Loaded } from "@/components/form/States";
 import InvoicePaper from "@/components/InvoicePaper";
@@ -33,14 +34,9 @@ function TimeLeft({ until, onEnd }: { until: string; onEnd: () => void }) {
   return <p className="sh-left"><Clock size={20} aria-hidden="true" /> We keep the eggs for you for <b>{left === null ? "…" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</b></p>;
 }
 
-function PayNow({ order, business, onChanged }: { order: ShopOrder; business: ShopBusiness; onChanged: () => Promise<void> }) {
-  const [code, setCode] = useState("");
+/** The customer changed their mind before paying: the eggs go back on sale. */
+function CancelOrder({ order, onChanged }: { order: ShopOrder; onChanged: () => Promise<void> }) {
   const [cancelling, setCancelling] = useState(false);
-  const { busy, submit, errorFor, otherError } = useSubmit();
-  const save = async (e: FormEvent) => {
-    e.preventDefault();
-    if (await submit(claimSchema, { code }, (v) => shopApi.post(`/orders/${order.id}/claim`, v))) await onChanged();
-  };
   const cancel = async () => {
     setCancelling(true);
     try {
@@ -50,6 +46,28 @@ function PayNow({ order, business, onChanged }: { order: ShopOrder; business: Sh
     }
     await onChanged();
     setCancelling(false);
+  };
+  return <button type="button" className="f-link" disabled={cancelling} onClick={() => void cancel()}>Cancel this order</button>;
+}
+
+/** Paid at the farm, cash or M-Pesa: nothing to do online but come in time. */
+function PayAtFarm({ order, business, onChanged }: { order: ShopOrder; business: ShopBusiness; onChanged: () => Promise<void> }) {
+  return (
+    <>
+      <p className="sh-left"><Clock size={20} aria-hidden="true" /> We keep your eggs until the end of <b>{lastHeldDay(order.reservedUntil!)}</b></p>
+      <p>Pay <b>KES {order.total.toLocaleString("en-KE")}</b> in cash or by M-Pesa when you collect them. Show this page at the farm.</p>
+      {business.location && <p className="sh-where"><MapPin size={20} aria-hidden="true" /> {business.location}</p>}
+      <CancelOrder order={order} onChanged={onChanged} />
+    </>
+  );
+}
+
+function PayNow({ order, business, onChanged }: { order: ShopOrder; business: ShopBusiness; onChanged: () => Promise<void> }) {
+  const [code, setCode] = useState("");
+  const { busy, submit, errorFor, otherError } = useSubmit();
+  const save = async (e: FormEvent) => {
+    e.preventDefault();
+    if (await submit(claimSchema, { code }, (v) => shopApi.post(`/orders/${order.id}/claim`, v))) await onChanged();
   };
   return (
     <>
@@ -63,7 +81,7 @@ function PayNow({ order, business, onChanged }: { order: ShopOrder; business: Sh
         <FormError>{otherError("code")}</FormError>
         <Submit busy={busy}>I have paid</Submit>
       </form>
-      <button type="button" className="f-link" disabled={cancelling} onClick={() => void cancel()}>Cancel this order</button>
+      <CancelOrder order={order} onChanged={onChanged} />
     </>
   );
 }
@@ -72,12 +90,13 @@ function Order({ id, user }: { id: string; user: CustomerUser }) {
   const loaded = useLoad<{ order: ShopOrder; business: ShopBusiness }>(shopApi, `/orders/${id}`);
   const { reload } = loaded;
   const status = loaded.data?.order.status;
+  const cashWaiting = status === "awaiting_payment" && loaded.data?.order.payBy === "cash";
   // Staff move the order on; the customer's page follows by itself.
   useEffect(() => {
-    if (status !== "checking" && status !== "paid" && status !== "ready") return;
+    if (!cashWaiting && status !== "checking" && status !== "paid" && status !== "ready") return;
     const timer = setInterval(() => { if (!document.hidden) void reload(); }, 20_000);
     return () => clearInterval(timer);
-  }, [status, reload]);
+  }, [status, cashWaiting, reload]);
   return (
     <>
       <Link to="/orders" className="sh-back"><ArrowLeft size={20} aria-hidden="true" /> My orders</Link>
@@ -87,9 +106,9 @@ function Order({ id, user }: { id: string; user: CustomerUser }) {
           return (
             <>
               <section className="sh-card">
-                <div aria-live="polite"><p className="sh-alt">Order {order.ref}</p><h1>{says.title}</h1></div>
+                <div aria-live="polite"><p className="sh-alt">Order {order.ref}</p><h1>{order.status === "awaiting_payment" && order.payBy === "cash" ? "Your eggs are kept for you" : says.title}</h1></div>
                 <p className="sh-total"><span>{formatEggs(order.eggs)}</span><b>KES {order.total.toLocaleString("en-KE")}</b></p>
-                {order.status === "awaiting_payment" ? <PayNow order={order} business={business} onChanged={reload} /> : <p>{says.text(business)}</p>}
+                {order.status !== "awaiting_payment" ? <p>{says.text(business)}</p> : order.payBy === "cash" ? <PayAtFarm order={order} business={business} onChanged={reload} /> : <PayNow order={order} business={business} onChanged={reload} />}
                 {order.status === "checking" && <p className="sh-alt">Your code: <b>{order.claimedCode}</b></p>}
                 {(order.status === "expired" || order.status === "cancelled") && <Link to="/" className="f-btn f-btn-main">Order again</Link>}
                 {(order.status === "paid" || order.status === "ready") && business.location && <p className="sh-where"><MapPin size={20} aria-hidden="true" /> {business.location}</p>}

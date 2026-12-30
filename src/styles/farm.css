@@ -256,6 +256,7 @@ label.cm-cell.off { cursor: default; opacity: .6; }
 @media (min-width: 860px) { .fa .seg button { min-height: 36px; } }
 .fa-range { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; }
 .fa-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 170px)); gap: 10px; }
+@media (max-width: 480px) { .fa-dates .f-date-face svg { display: none; } }
 .fa .dt-toolbar .f-input { max-width: 420px; }
 .fa .inline { display: inline; vertical-align: -3px; }
 .fa-people .fa-open { color: var(--ink); font-size: 16px; font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
@@ -455,7 +456,7 @@ label.cm-cell.off { cursor: default; opacity: .6; }
 .et-sort { display: inline-flex; align-items: center; gap: 3px; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
 .et-sort:hover, [aria-sort] .et-sort { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
 .et-sort:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
-@media (pointer: coarse) { .et-sort { min-height: 44px; } }
+@media (max-width: 639px), (pointer: coarse) { .et-sort { min-height: var(--f-h); } }
 .et-bar { display: block; height: 4px; margin: 3px 0 0 auto; width: 84px; max-width: 100%; border-radius: 2px; background: var(--bg-2); }
 .et-bar i { display: block; height: 100%; border-radius: 2px; background: #D9930F; }
 .is-open .et-bar { background: #fff; }

@@ -1,7 +1,8 @@
 import nodemailer from 'nodemailer';
+import { COMPANY } from '@shared/brand';
 
 const { MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD, MAIL_ENCRYPTION, MAIL_FROM_ADDRESS } = process.env;
-const FROM_NAME = 'Natnate Limited';
+const FROM_NAME = COMPANY;
 
 export const isMailConfigured = () => Boolean(MAIL_HOST && MAIL_USERNAME && MAIL_PASSWORD);
 
@@ -25,7 +26,7 @@ export async function sendPasswordResetCode(to: string, code: string): Promise<v
   await transport.sendMail({
     ...sender(),
     to,
-    subject: `${code} is your Natnate Limited password code`,
+    subject: `${code} is your ${COMPANY} password code`,
     text: `Your password reset code is ${code}.\n\nIt works for 5 minutes. If you didn't ask for it, ignore this email.`,
     html: `
       <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#16281E">

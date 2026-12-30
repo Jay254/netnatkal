@@ -1,4 +1,5 @@
 import Swal from "sweetalert2";
+import { COMPANY } from "@shared/brand";
 
 /**
  * Central SweetAlert2 wrapper, styled with the design system (see .swal* rules in styles/design.css).
@@ -164,7 +165,7 @@ export const toast = {
     const initials = name.split(/\s+/).map((n) => n[0]).join("").slice(0, 2).toUpperCase();
     const result = await Swal.fire({
       buttonsStyling: false,
-      title: "Sign out of Natnate Limited?",
+      title: `Sign out of ${COMPANY}?`,
       html: `
         <div class="swal-signout-account">
           <span class="swal-signout-av" aria-hidden="true">${escapeHtml(initials)}</span>

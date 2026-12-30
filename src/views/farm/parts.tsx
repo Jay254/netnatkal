@@ -3,7 +3,7 @@ import type { z } from "zod";
 import type { payOrderSchema, PaymentMethod } from "@shared/schemas";
 import type { ShownStatus } from "@shared/sales";
 import { addDays, dayStart, farmDay } from "@shared/time";
-import { Choices, NumberField, TextField } from "@/components/form/Fields";
+import { Choices, DateField, NumberField, TextField } from "@/components/form/Fields";
 import { Segmented } from "@/components/page/Page";
 import { kes } from "./flock-types";
 import { STATUS } from "./sales-types";
@@ -35,8 +35,8 @@ export function DayRange({ state }: { state: ReturnType<typeof useDays> }) {
       <Segmented label="Which days" value={preset} onChange={choose} options={[{ value: "1", label: "Today" }, { value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "month", label: "Month" }, { value: "own", label: "Choose" }]} />
       {preset === "own" && (
         <div className="fa-dates">
-          <TextField label="From" type="date" value={days.from} max={days.to} onChange={(from) => from && from <= days.to && setDays({ ...days, from })} />
-          <TextField label="To" type="date" value={days.to} min={days.from} max={today} onChange={(to) => to && to >= days.from && to <= today && setDays({ ...days, to })} />
+          <DateField label="From" value={days.from} max={days.to} onChange={(from) => from && from <= days.to && setDays({ ...days, from })} />
+          <DateField label="To" value={days.to} min={days.from} max={today} onChange={(to) => to && to >= days.from && to <= today && setDays({ ...days, to })} />
         </div>
       )}
     </div>

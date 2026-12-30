@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Bird, Download, Egg, FileSpreadsheet, Printer, Receipt, Scale, TrendingUp } from "lucide-react";
+import { COMPANY_FILE } from "@shared/brand";
 import { formatEggs } from "@shared/eggs";
 import { farmDay } from "@shared/time";
-import { TextField } from "@/components/form/Fields";
+import { DateField } from "@/components/form/Fields";
 import { Loaded } from "@/components/form/States";
 import BarChart from "@/components/page/BarChart";
 import { Card, PageHeader, StatTile, StatTiles } from "@/components/page/Page";
@@ -22,7 +23,7 @@ const shillings = (n: number) => (n < 0 ? `− ${kes(-n)}` : kes(n));
 /** The same figures as the table, for a spreadsheet. */
 function download(r: Report) {
   const rows = [["Day", "Eggs collected", "Eggs sold", "Cash in KES", "M-Pesa in KES", "Given back KES", "Spent KES", "Left KES"], ...r.days.map((d) => [d.day, d.collected, d.sold, d.cash, d.mpesa, d.refunds, d.spent, moneyIn(d) - d.spent])];
-  saveCsv(`natnate-${r.from}-to-${r.to}`, rows);
+  saveCsv(`${COMPANY_FILE}-${r.from}-to-${r.to}`, rows);
 }
 
 /** The owner's workbook: every sheet, made by the server. */
@@ -34,7 +35,7 @@ function ExcelButton({ from, to }: { from: string; to: string }) {
     setProblem("");
     try {
       const { data } = await farmApi.get<Blob>(`/reports/workbook?from=${from}&to=${to}`, { responseType: "blob", timeout: 120_000 });
-      saveFile(`Natnate_Farm_Report_${from}_to_${to}.xlsx`, data);
+      saveFile(`${COMPANY_FILE}_Farm_Report_${from}_to_${to}.xlsx`, data);
     } catch (e) {
       setProblem(errorMessage(e));
     } finally {
@@ -74,7 +75,7 @@ export default function Reports() {
     <div className="fa">
       <PageHeader title="Reports" subtitle="Added up from the same records as every other page."
         actions={loaded.data && <>{owner ? <ExcelButton from={from} to={to} /> : <button type="button" className="f-btn" onClick={() => download(loaded.data!)}><Download size={18} aria-hidden="true" /> Spreadsheet</button>}<button type="button" className="f-btn" onClick={() => window.print()}><Printer size={18} aria-hidden="true" /> Print</button></>} />
-      {owner ? <DayRange state={range} /> : <div className="fa-range"><TextField label="Which day?" type="date" value={day} max={farmDay()} onChange={(d) => d && d <= farmDay() && setDay(d)} /></div>}
+      {owner ? <DayRange state={range} /> : <div className="fa-range"><DateField label="Which day?" value={day} max={farmDay()} onChange={(d) => d && d <= farmDay() && setDay(d)} /></div>}
       <Loaded state={state}>
         {(r) => {
           const many = r.days.length > 1;

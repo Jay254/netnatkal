@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "@/lib/router";
 import { LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { useStaff } from "@/context/session";
+import { COMPANY } from "@shared/brand";
 import FarmMark from "@/components/FarmMark";
 import { ROLE_LABELS, findActiveItem, navigationFor } from "./navigation";
 
@@ -79,7 +80,7 @@ function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
             </button>
             <div className="farm-brand">
               <FarmMark size={44} />
-              <b>Natnate Limited</b>
+              <b>{COMPANY}</b>
             </div>
           </div>
 

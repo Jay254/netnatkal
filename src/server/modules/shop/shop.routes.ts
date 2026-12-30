@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import bcrypt from 'bcrypt';
 import type { FastifyInstance } from 'fastify';
 import { changePinSchema, claimSchema, customerDetailsSchema, customerSignInSchema, orderSchema, signUpSchema } from '@shared/schemas';
-import { HOLD_MINUTES, holdsEggs, invoiceNo, LIMITED_BELOW, orderRef, shownStatus } from '@shared/sales';
+import { cashHoldUntil, HOLD_MINUTES, holdsEggs, invoiceNo, LIMITED_BELOW, orderRef, shownStatus } from '@shared/sales';
 import { EGGS_PER_TRAY } from '@shared/eggs';
 import { attemptLimiter } from '@server/lib/attempts';
 import { HttpError, isTaken, read } from '@server/lib/http';
@@ -24,7 +24,7 @@ const publicCustomer = ({ name, phone }: Pick<SignedInCustomer, 'name' | 'phone'
 
 /** An order as its own customer sees it. */
 const orderView = (o: Sale & { payments: Payment[] }) => ({
-  id: o.id, ref: orderRef(o.id), invoice: o.number === null ? null : invoiceNo(o.number), status: shownStatus(o), eggs: o.eggs, perCrate: o.perCrate, perLooseEgg: o.perLooseEgg,
+  id: o.id, ref: orderRef(o.id), invoice: o.number === null ? null : invoiceNo(o.number), status: shownStatus(o), payBy: o.payBy, eggs: o.eggs, perCrate: o.perCrate, perLooseEgg: o.perLooseEgg,
   discount: o.discount, total: o.total, orderedAt: o.enteredAt, reservedUntil: o.reservedUntil, claimedCode: o.claimedCode, paidAt: o.paidAt, collectedAt: o.collectedAt,
   payments: o.payments.map((p) => ({ method: p.method, amount: p.amount, code: p.code })),
 });
@@ -39,7 +39,8 @@ export default async function shopRoutes(app: FastifyInstance) {
     const trays = Math.floor(free / EGGS_PER_TRAY);
     // In words only: how many eggs the farm has is its own business.
     const availability = trays < 1 ? 'sold_out' : trays < LIMITED_BELOW ? 'limited' : 'available';
-    return { pricePerCrate: price?.perCrate ?? null, canOrder: Boolean(business.till && price), availability, business: { name: business.name, phone: business.phone, location: business.location } };
+    // Cash at the farm is always possible; M-Pesa once the owner has saved the Till number.
+    return { pricePerCrate: price?.perCrate ?? null, canOrder: Boolean(price), payBy: business.till ? ['mpesa', 'cash'] : ['cash'], availability, business: { name: business.name, phone: business.phone, location: business.location } };
   });
 
   /** Always makes a new customer. It never attaches older purchases to a phone number nobody has proven is theirs. */
@@ -103,9 +104,9 @@ export default async function shopRoutes(app: FastifyInstance) {
     return { order: orderView(order), business: { name: business.name, phone: business.phone, location: business.location, till: business.till } };
   });
 
-  /** Keeps the eggs for a short while, so the customer can pay for them. One unpaid order at a time. */
+  /** Keeps the eggs while the customer pays: 15 minutes for M-Pesa, until the end of tomorrow for cash at the farm. One unpaid order at a time. */
   app.post('/orders', customers, async (req, res) => {
-    const { id, trays } = read(orderSchema, req.body);
+    const { id, trays, payBy } = read(orderSchema, req.body);
     const { customerId, name, phone } = req.customer;
     const repeated = await sellingTurn(async (tx) => {
       const sent = await tx.sale.findUnique({ where: { id } });
@@ -114,18 +115,19 @@ export default async function shopRoutes(app: FastifyInstance) {
         return true;
       }
       const [price, business, unpaid] = await Promise.all([priceAt(new Date(), tx), tx.businessDetails.findUniqueOrThrow({ where: { id: 1 } }), tx.sale.findMany({ where: { customerId, status: 'awaiting_payment' } })]);
-      if (!price || !business.till) throw new HttpError(409, 'You can\'t order here yet. Please call the farm.');
+      if (!price) throw new HttpError(409, 'You can\'t order here yet. Please call the farm.');
+      if (payBy === 'mpesa' && !business.till) throw new HttpError(409, 'M-Pesa isn\'t ready yet. Choose cash when you collect.', 'payBy');
       if (unpaid.some((o) => holdsEggs(o))) throw new HttpError(409, 'You already have an order waiting to be paid. Pay for it or cancel it first.');
       const eggs = trays * EGGS_PER_TRAY;
       if (eggs > (await freeEggs(tx))) throw new HttpError(409, 'We don\'t have that many trays right now. Try fewer, or call the farm.', 'trays');
       const now = new Date();
       await tx.sale.create({
         data: {
-          id, channel: 'online', status: 'awaiting_payment', customerId, customerName: name, customerPhone: phone, eggs, perCrate: price.perCrate, perLooseEgg: price.perLooseEgg,
-          total: trays * price.perCrate, reservedUntil: new Date(now.getTime() + HOLD_MINUTES * MINUTE), happenedAt: now,
+          id, channel: 'online', status: 'awaiting_payment', payBy, customerId, customerName: name, customerPhone: phone, eggs, perCrate: price.perCrate, perLooseEgg: price.perLooseEgg,
+          total: trays * price.perCrate, reservedUntil: payBy === 'cash' ? cashHoldUntil(now) : new Date(now.getTime() + HOLD_MINUTES * MINUTE), happenedAt: now,
         },
       });
-      await audit(tx, req, { action: 'Ordered eggs', description: `${orderRef(id)}: ${trays} ${trays === 1 ? 'tray' : 'trays'}, KES ${(trays * price.perCrate).toLocaleString('en-KE')}`, entity: 'sales', entityId: id });
+      await audit(tx, req, { action: 'Ordered eggs', description: `${orderRef(id)}: ${trays} ${trays === 1 ? 'tray' : 'trays'}, KES ${(trays * price.perCrate).toLocaleString('en-KE')}, ${payBy === 'cash' ? 'cash when collected' : 'M-Pesa'}`, entity: 'sales', entityId: id });
       return false;
     });
     return res.status(repeated ? 200 : 201).send({ id });
@@ -139,6 +141,7 @@ export default async function shopRoutes(app: FastifyInstance) {
       const order = await tx.sale.findFirst({ where: own(req, id) });
       if (!order) throw new HttpError(404, 'That order was not found');
       if (order.claimedCode === code) return;
+      if (order.payBy === 'cash') throw new HttpError(409, 'This order is paid in cash when you collect it.', 'code');
       if (order.status !== 'awaiting_payment') throw new HttpError(409, order.paidAt ? 'This order is already paid' : 'This order was cancelled. If you paid, please call the farm.');
       const used = (await tx.payment.findUnique({ where: { liveCode: code } })) ?? (await tx.sale.findFirst({ where: { claimedCode: code, status: 'awaiting_payment' } }));
       if (used) throw new HttpError(409, 'That code was already used. Check it, or call the farm.', 'code');

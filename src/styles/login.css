@@ -38,12 +38,13 @@
 .lg-secret { position: relative; }
 .lg-secret .lg-input { padding-right: 78px; }
 .lg-show {
-  position: absolute; right: 5px; top: 5px; height: calc(var(--f-h) - 10px); min-width: 62px; padding: 0 12px;
+  position: absolute; right: 0; top: 0; height: var(--f-h); min-width: 66px; padding: 0 14px; /* the whole height of the field, to be easy to tap */
   border: 0; border-radius: 6px; background: transparent; cursor: pointer;
   font: inherit; font-size: 14px; font-weight: 600; color: var(--green);
 }
 .lg-show:hover { background: var(--green-light); }
-.lg-link { font-size: 14px; font-weight: 600; color: var(--green); text-underline-offset: 3px; }
+/* As tall as a field, so it is easy to tap on a phone */
+.lg-link { display: inline-flex; align-items: center; min-height: var(--f-h); font-size: 14px; font-weight: 600; color: var(--green); text-underline-offset: 3px; }
 .lg-link:hover { text-decoration: underline; }
 .lg-note { margin: 0; font-size: 14px; color: var(--ink-2); }
 .lg-error { margin: 24px 0 0; padding: 13px 16px; border-radius: 12px; background: #FBE9E6; color: #96210F; font-size: 14.5px; font-weight: 500; line-height: 1.45; }
@@ -64,7 +65,8 @@
   .lg-farm { padding: 24px 20px 40px; }
   .lg-farm::before { left: auto; right: -34px; bottom: -8px; height: 124px; transform: none; }
   .lg-farm::after { bottom: -150px; width: 150%; height: 180px; }
-  .lg-name { font-size: 27px; }
+  .lg-name { font-size: 26px; }
+  .lg-farm .lg-brand { padding-right: 84px; } /* keeps the name off the sun in the corner */
   .lg-tag { margin-top: 4px; font-size: 15px; }
   .lg-farm .hen, .lg-cloud { display: none; } /* no room for the hen and the logo */
   .lg-side { place-items: start center; padding: 30px 20px 32px; }

@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { BadgeCheck, CheckCircle2, Clock, HandCoins, PackageCheck, PackageOpen, XCircle, type LucideIcon } from "lucide-react";
 import { formatEggs } from "@shared/eggs";
 import { payOrderSchema, reasonSchema } from "@shared/schemas";
-import { invoiceNo, orderRef } from "@shared/sales";
+import { invoiceNo, lastHeldDay, orderRef } from "@shared/sales";
 import { formatMoment } from "@shared/time";
 import { FormError, Submit, TextField } from "@/components/form/Fields";
 import Sheet from "@/components/form/Sheet";
@@ -105,10 +105,10 @@ export default function Orders() {
       <p className="od-eggs">{formatEggs(o.eggs)}</p>
       <p className="od-who">{o.customerName}{money(o) && o.customerPhone && <a href={`tel:${o.customerPhone}`}>{o.customerPhone}</a>}</p>
       {o.note && <p className="fa-note">“{o.note}”</p>}
-      {(o.demo || o.channel === "online") && <p className="od-tags">{o.channel === "online" && <span className="pill pill-blue">Online</span>}{o.demo && <Demo />}</p>}
+      {(o.demo || o.channel === "online") && <p className="od-tags">{o.channel === "online" && <span className="pill pill-blue">Online</span>}{o.channel === "online" && o.payBy === "cash" && <span className="pill pill-amber">Pays on collection</span>}{o.demo && <Demo />}</p>}
       {money(o) && (o.status === "checking" || o.status === "awaiting_payment") ? (
         <>
-          <p className="fa-note">{o.claimedCode ? <>Code <b>{o.claimedCode}</b>, sent {formatMoment(o.claimedAt!)}</> : `Kept until ${timeOf(o.reservedUntil!)}`}. {kes(o.total)}</p>
+          <p className="fa-note">{o.claimedCode ? <>Code <b>{o.claimedCode}</b>, sent {formatMoment(o.claimedAt!)}</> : o.payBy === "cash" ? `Kept to the end of ${lastHeldDay(o.reservedUntil!)}` : `Kept until ${timeOf(o.reservedUntil!)}`}. {kes(o.total)}</p>
           <div className="f-actions"><button type="button" className="f-btn f-btn-main" onClick={() => setOpen({ what: "pay", order: o })}>{o.claimedCode ? "Check payment" : "Take payment"}</button><button type="button" className="f-btn" onClick={() => setOpen({ what: "cancel", order: o })}>Cancel</button></div>
         </>
       ) : (
@@ -142,7 +142,7 @@ export default function Orders() {
                 <StatTile label="Collected today" icon={CheckCircle2} tone="teal" value={done.length} hint={eggs(done)} />
               </StatTiles>
               <div className={`od${manages ? " three" : ""}`}>
-                {manages && column("Payment to check", Clock, "navy", unpaid, "No unpaid orders.")}
+                {manages && column("Not paid yet", Clock, "navy", unpaid, "No unpaid orders.")}
                 {column("Paid, to pack", PackageOpen, "gold", paid, "Nothing to pack.")}
                 {column("Ready to collect", PackageCheck, "green", ready, "Nothing packed and waiting.")}
               </div>

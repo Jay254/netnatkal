@@ -1,9 +1,11 @@
+import { COMPANY } from "@shared/brand";
+
 /** Plain-language notice. The owner should have it checked against Kenya's Data Protection Act before going live. */
 export default function Privacy() {
   return (
     <section className="sh-card sh-text">
       <h1>Privacy notice</h1>
-      <p>Natnate Limited sells eggs from a farm in Chematich, near Kitale. This is what we keep about you when you make an account, and why.</p>
+      <p>{COMPANY} sells eggs from a farm in Chematich, near Kitale. This is what we keep about you when you make an account, and why.</p>
       <h2>What we keep</h2>
       <ul>
         <li>Your name and phone number, so we know whose account it is and can reach you.</li>

@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { ReceiptText, UserRound } from "lucide-react";
 import { CustomerProvider, useCustomer } from "@/context/session";
+import { COMPANY } from "@shared/brand";
 import FarmMark from "@/components/FarmMark";
 import { Link } from "@/lib/router";
 import { usePageFrame } from "./usePageFrame";
@@ -12,7 +13,7 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <div className="sh">
       <header className="sh-top">
-        <Link to="/" className="sh-brand"><FarmMark size={48} /> Natnate Limited</Link>
+        <Link to="/" className="sh-brand"><FarmMark size={48} /> {COMPANY}</Link>
         {status !== "loading" && (
           <nav className="sh-nav" aria-label="Your account">
             {user && <Link to="/orders" className="sh-me"><ReceiptText size={20} aria-hidden="true" /> Orders</Link>}

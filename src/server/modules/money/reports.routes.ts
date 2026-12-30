@@ -1,4 +1,5 @@
 import type { FastifyInstance } from 'fastify';
+import { COMPANY_FILE } from '@shared/brand';
 import { addDays, dayStart, farmDay } from '@shared/time';
 import { HttpError } from '@server/lib/http';
 import { range } from '@server/lib/range';
@@ -91,7 +92,7 @@ export async function reportRoutes(app: FastifyInstance) {
     await audit(prisma, req, { action: 'Downloaded the Excel report', description: from === to ? from : `${from} to ${to}` });
     return res
       .header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
-      .header('content-disposition', `attachment; filename="Natnate_Farm_Report_${from}_to_${to}.xlsx"`)
+      .header('content-disposition', `attachment; filename="${COMPANY_FILE}_Farm_Report_${from}_to_${to}.xlsx"`)
       .header('cache-control', 'no-store')
       .send(file);
   });

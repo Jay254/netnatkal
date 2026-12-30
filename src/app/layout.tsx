@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { Azeret_Mono, Inter_Tight, Schibsted_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
+import { COMPANY } from "@shared/brand";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Natnate Limited: fresh eggs",
+  title: `${COMPANY}: fresh eggs`,
   description: "Fresh eggs by the tray from our farm in Chematich, near Kitale.",
   icons: { icon: "/favicon.png", apple: "/apple-touch-icon.png" },
 };

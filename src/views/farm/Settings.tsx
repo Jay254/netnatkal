@@ -1,8 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowUpRight, Building2, CalendarClock, Egg, HeartPulse, Smartphone, Tag, type LucideIcon } from "lucide-react";
+import { COMPANY } from "@shared/brand";
 import { businessSchema, countingModeSchema, priceSchema } from "@shared/schemas";
 import { farmDay, formatDay, formatMoment, fromFarmInput, toFarmInput } from "@shared/time";
-import { Choices, FormError, NumberField, Submit, TextField } from "@/components/form/Fields";
+import { Choices, DateField, FormError, NumberField, Submit, TextField } from "@/components/form/Fields";
 import Section from "@/components/form/Section";
 import Sheet from "@/components/form/Sheet";
 import { Loaded } from "@/components/form/States";
@@ -45,7 +46,7 @@ function PriceForm({ prices, onSaved }: { prices: Prices; onSaved: () => void })
         </Section>
         <Section icon={CalendarClock} title="When it starts" step="Start" done="auto">
           <Choices label="Starts" value={start} onChange={setStart} options={[{ value: "now", label: "Now" }, { value: "later", label: "Later" }]} />
-          {start === "later" && <TextField required label="From" type="datetime-local" min={toFarmInput()} value={when} onChange={setWhen} error={errorFor("effectiveFrom")} />}
+          {start === "later" && <DateField time required label="From" min={toFarmInput()} value={when} onChange={setWhen} error={errorFor("effectiveFrom")} />}
         </Section>
         <FormError>{otherError("perCrate", "perLooseEgg", ...(start === "later" ? ["effectiveFrom"] : []))}</FormError>
         <Submit busy={busy}>Save price</Submit>
@@ -72,7 +73,7 @@ function BusinessForm({ business, onSaved }: { business: Business; onSaved: () =
   return (
     <form className="f-form" onSubmit={save} noValidate>
       <Section icon={Building2} title="The business" step="Business" done={Boolean(name && phone && location)}>
-        <TextField required label="Business name" placeholder="e.g. Natnate Limited" value={name} onChange={setName} error={errorFor("name")} />
+        <TextField required label="Business name" placeholder={`e.g. ${COMPANY}`} value={name} onChange={setName} error={errorFor("name")} />
         <TextField half label="Phone customers can call" type="tel" value={phone} onChange={setPhone} placeholder="0712 345 678" error={errorFor("phone")} />
         <TextField half label="Where the farm is" value={location} onChange={setLocation} placeholder="e.g. Chematich, near Kitale" error={errorFor("location")} />
       </Section>
@@ -107,7 +108,7 @@ function CountingForm({ counting, onSaved }: { counting: Counting; onSaved: () =
         { value: "whole_farm", label: MODES.whole_farm, hint: "One number for all the eggs" },
         { value: "per_group", label: MODES.per_group, hint: "Shows how well each group lays" },
       ]} />
-      <TextField required label="From which day?" type="date" min={farmDay()} value={fromDate} onChange={setFromDate} hint="Past days stay as they were counted." error={errorFor("fromDate")} />
+      <DateField required label="From which day?" min={farmDay()} value={fromDate} onChange={setFromDate} hint="Past days stay as they were counted." error={errorFor("fromDate")} />
       <FormError>{otherError("fromDate")}</FormError>
       <Submit busy={busy}>Save</Submit>
     </form>

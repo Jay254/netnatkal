@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Clock, LogIn, LogOut, PencilLine, Users } from "lucide-react";
 import { attendanceFixSchema, type Role } from "@shared/schemas";
 import { farmDay, fromFarmInput, toFarmInput } from "@shared/time";
-import { FormError, SelectField, Submit, TextField } from "@/components/form/Fields";
+import { DateField, FormError, SelectField, Submit, TextField } from "@/components/form/Fields";
 import Sheet from "@/components/form/Sheet";
 import { Blank, Loaded } from "@/components/form/States";
 import { Card, PageHeader, StatTile, StatTiles } from "@/components/page/Page";
@@ -43,7 +43,7 @@ function FixForm({ people, row, onClose, onSaved }: { people: Page["people"]; ro
       <form className="f-form" onSubmit={save} noValidate>
         {row ? <p className="fa-strong">{row.name}, {dayLabel(row.day)}</p> : <>
           <SelectField required half label="Who?" value={staffId} onChange={setStaffId} error={missing}><option value="">Choose</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</SelectField>
-          <TextField required half label="Which day?" type="date" value={day} max={farmDay()} onChange={setDay} />
+          <DateField required half label="Which day?" value={day} max={farmDay()} onChange={setDay} />
         </>}
         <TextField required half label="Started" type="time" value={start} onChange={setStart} error={errorFor("inAt")} />
         <TextField half label="Ended (empty if still working)" type="time" value={end} onChange={setEnd} error={errorFor("outAt")} />

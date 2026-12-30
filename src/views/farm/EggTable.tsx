@@ -1,5 +1,6 @@
 import { Fragment, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ChevronDown, Download, Printer, Table2 } from "lucide-react";
+import { COMPANY, COMPANY_FILE } from "@shared/brand";
 import { formatEggs, splitEggs } from "@shared/eggs";
 import { farmDay } from "@shared/time";
 import { Blank, Loaded } from "@/components/form/States";
@@ -46,7 +47,7 @@ export function useEggTable() {
 
 function download({ from, to }: EggTableData, rows: EggRow[]) {
   const split = (n: number) => { const { trays, loose } = splitEggs(Math.abs(n)); return n < 0 ? [-trays, -loose] : [trays, loose]; };
-  saveCsv(`natnate-eggs-${from}-to-${to}`, [["Day", ...COLUMNS.flatMap((c) => [`${c.name.replace(",", " or")} (trays)`, `${c.name.replace(",", " or")} (extra eggs)`])], ...rows.map((r) => [r.day, ...COLUMNS.flatMap((c) => split(c.of(r)))])]);
+  saveCsv(`${COMPANY_FILE}-eggs-${from}-to-${to}`, [["Day", ...COLUMNS.flatMap((c) => [`${c.name.replace(",", " or")} (trays)`, `${c.name.replace(",", " or")} (extra eggs)`])], ...rows.map((r) => [r.day, ...COLUMNS.flatMap((c) => split(c.of(r)))])]);
 }
 
 /** The egg record, one row for each day, sorted by any column. A day opens in place, with `children` under it. Printing gives every row, not only the page that shows. */
@@ -83,7 +84,7 @@ export default function EggTable({ table, day, onOpen, children }: { table: Retu
           </div>
         )}
       </header>
-      <p className="fa-print">Natnate Limited: daily egg record, {dayLabel(from)} to {dayLabel(to, { day: "numeric", month: "short", year: "numeric" })}</p>
+      <p className="fa-print">{COMPANY}: daily egg record, {dayLabel(from)} to {dayLabel(to, { day: "numeric", month: "short", year: "numeric" })}</p>
       <DayRange state={table.range} />
       <Loaded state={table}>
         {() => {

@@ -20,7 +20,7 @@ type Detailed = Prisma.SaleGetPayload<{ include: typeof SALE_DETAILS }>;
 /** A sale for the owner and manager. */
 export const saleView = (s: Detailed) => ({
   id: s.id, number: s.number, channel: s.channel, status: shownStatus(s), customerId: s.customerId, customerName: s.customerName, customerPhone: s.customerPhone,
-  eggs: s.eggs, perCrate: s.perCrate, perLooseEgg: s.perLooseEgg, discount: s.discount, discountReason: s.discountReason, total: s.total,
+  payBy: s.payBy, eggs: s.eggs, perCrate: s.perCrate, perLooseEgg: s.perLooseEgg, discount: s.discount, discountReason: s.discountReason, total: s.total,
   note: s.note, overrideReason: s.overrideReason, reservedUntil: s.reservedUntil, claimedCode: s.claimedCode, claimedAt: s.claimedAt, demo: s.demo,
   happenedAt: s.happenedAt, enteredAt: s.enteredAt, enteredBy: s.enteredBy?.name ?? null, paidAt: s.paidAt, readyAt: s.readyAt,
   collectedAt: s.collectedAt, handedOverBy: s.handedOverBy?.name ?? null,
