@@ -3,7 +3,7 @@ import { Bell, BookOpen, CalendarClock, HeartPulse, Layers, Pill, Plus, ShieldCh
 import { ageInDays, ageText } from "@shared/health";
 import { approveProductSchema, batchSchema, GIVING_METHODS, productSchema, PRODUCT_KINDS, remindersSchema, setWithdrawalSchema, type GivingMethod, type ProductKind } from "@shared/schemas";
 import { addDays, farmDay } from "@shared/time";
-import { Choices, FormError, NumberField, SelectField, Submit, TextField, Tick } from "@/components/form/Fields";
+import { Choices, DateField, FormError, NumberField, SelectField, Submit, TextField, Tick } from "@/components/form/Fields";
 import Section from "@/components/form/Section";
 import Sheet from "@/components/form/Sheet";
 import { useSubmit } from "@/lib/useSubmit";
@@ -103,7 +103,7 @@ export function ApproveForm({ product, vet, onClose, onSaved }: { product: Produ
         <Photo id={product.photoId} alt={`The packaging of ${product.name}`} large />
         <ProductFacts product={product} />
         <TextField required half label="Which vet checked it?" value={vetName} onChange={setVetName} error={errorFor("vetName")} />
-        <TextField required half label="On which day?" type="date" max={farmDay()} value={vetDate} onChange={setVetDate} error={errorFor("vetDate")} />
+        <DateField required half label="On which day?" max={farmDay()} value={vetDate} onChange={setVetDate} error={errorFor("vetDate")} />
         <Tick label="The vet checked the dose, the times and the egg withdrawal period against the label" checked={sure} onChange={setSure} />
         <FormError>{otherError("vetName", "vetDate")}</FormError>
         {sure ? <Submit busy={busy}>Approve</Submit> : <p className="fa-note">Tick the box to go on.</p>}
@@ -142,12 +142,12 @@ export function BatchForm({ health, batch, onClose, onSaved }: { health: HealthN
           <TextField required half label="Name of the batch" value={name} onChange={setName} placeholder="e.g. Pullets, March 2026" maxLength={60} error={errorFor("name")} />
         </Section>
         <Section icon={CalendarClock} title="How old they are" step="Age" done={Boolean(hatchedOn)}>
-          <TextField half label="Hatch date" type="date" max={farmDay()} value={hatchedOn} onChange={(v) => { setHatchedOn(v); setWeeks(null); setHatchGuess(false); }} hint={hatchedOn ? ageText(ageInDays(hatchedOn)) : "Ask whoever sold you the birds. Vaccines by age need it."} error={errorFor("hatchedOn")} />
+          <DateField half label="Hatch date" max={farmDay()} value={hatchedOn} onChange={(v) => { setHatchedOn(v); setWeeks(null); setHatchGuess(false); }} hint={hatchedOn ? ageText(ageInDays(hatchedOn)) : "Ask whoever sold you the birds. Vaccines by age need it."} error={errorFor("hatchedOn")} />
           <NumberField half label="Or their age now" unit="weeks" value={weeks} onChange={(w) => { setWeeks(w); setHatchedOn(w === null ? "" : addDays(farmDay(), -7 * Math.min(w, 520))); setHatchGuess(w !== null); }} hint="Fills in a hatch date that is about right." />
           {hatchedOn && <Tick label="The hatch date is a guess" checked={hatchGuess} onChange={setHatchGuess} />}
         </Section>
         <Section icon={Truck} title="Where they came from" step="Origin" done={Boolean(arrivedOn && source.trim())}>
-          <TextField half label="Came to the farm on (optional)" type="date" max={farmDay()} value={arrivedOn} onChange={setArrivedOn} error={errorFor("arrivedOn")} />
+          <DateField half label="Came to the farm on (optional)" max={farmDay()} value={arrivedOn} onChange={setArrivedOn} error={errorFor("arrivedOn")} />
           <TextField half label="Where from? (optional)" placeholder="e.g. Name of the hatchery" value={source} onChange={setSource} maxLength={120} error={errorFor("source")} />
           <TextField label="Note (optional)" value={note} onChange={setNote} maxLength={300} error={errorFor("note")} />
           {batch && <Tick label="These birds are still on the farm" checked={active} onChange={setActive} />}
@@ -174,7 +174,7 @@ export function RemindersForm({ batch, onClose, onSaved }: { batch: Batch } & Do
     <Sheet icon={Bell} title={`Reminders for ${batch.name}`} about="They come from approved vaccines and medicines only." onClose={onClose}>
       <form className="f-form" onSubmit={save} noValidate>
         <Choices required label="Remind everyone in the app?" value={on} onChange={setOn} options={[{ value: "on", label: "Yes", hint: "From 7 days before, and every day while late" }, { value: "off", label: "No" }]} />
-        {on === "on" && <TextField required label="Starting from" type="date" value={from} onChange={setFrom} hint="Single doses that were due before this day are not asked for. Repeated ones start on it." error={errorFor("from")} />}
+        {on === "on" && <DateField required label="Starting from" value={from} onChange={setFrom} hint="Single doses that were due before this day are not asked for. Repeated ones start on it." error={errorFor("from")} />}
         <FormError>{otherError("from")}</FormError>
         <Submit busy={busy}>Save</Submit>
       </form>

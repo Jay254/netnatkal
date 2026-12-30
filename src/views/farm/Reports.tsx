@@ -3,7 +3,7 @@ import { Bird, Download, Egg, FileSpreadsheet, Printer, Receipt, Scale, Trending
 import { COMPANY_FILE } from "@shared/brand";
 import { formatEggs } from "@shared/eggs";
 import { farmDay } from "@shared/time";
-import { TextField } from "@/components/form/Fields";
+import { DateField } from "@/components/form/Fields";
 import { Loaded } from "@/components/form/States";
 import BarChart from "@/components/page/BarChart";
 import { Card, PageHeader, StatTile, StatTiles } from "@/components/page/Page";
@@ -75,7 +75,7 @@ export default function Reports() {
     <div className="fa">
       <PageHeader title="Reports" subtitle="Added up from the same records as every other page."
         actions={loaded.data && <>{owner ? <ExcelButton from={from} to={to} /> : <button type="button" className="f-btn" onClick={() => download(loaded.data!)}><Download size={18} aria-hidden="true" /> Spreadsheet</button>}<button type="button" className="f-btn" onClick={() => window.print()}><Printer size={18} aria-hidden="true" /> Print</button></>} />
-      {owner ? <DayRange state={range} /> : <div className="fa-range"><TextField label="Which day?" type="date" value={day} max={farmDay()} onChange={(d) => d && d <= farmDay() && setDay(d)} /></div>}
+      {owner ? <DayRange state={range} /> : <div className="fa-range"><DateField label="Which day?" value={day} max={farmDay()} onChange={(d) => d && d <= farmDay() && setDay(d)} /></div>}
       <Loaded state={state}>
         {(r) => {
           const many = r.days.length > 1;

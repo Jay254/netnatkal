@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { farmDay, formatMoment, fromFarmInput, toFarmInput } from "@shared/time";
-import { TextField } from "./Fields";
+import { DateField, TextField } from "./Fields";
 
 /**
  * When it happened: now, unless the person says earlier. "Now" is fixed at the first try to save,
@@ -29,7 +29,7 @@ export function useWhen() {
 
 export function WhenField({ when, error }: { when: ReturnType<typeof useWhen>; error?: string }) {
   if (when.earlier || error) {
-    return <TextField label="When?" type="datetime-local" value={when.typed} max={toFarmInput()} onChange={(v) => { when.setEarlier(true); when.setTyped(v); }} error={error} />;
+    return <DateField time label="When?" value={when.typed} max={toFarmInput()} onChange={(v) => { when.setEarlier(true); when.setTyped(v); }} error={error} />;
   }
   return (
     <p className="fa-when">
