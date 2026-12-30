@@ -172,7 +172,7 @@ test("the owner downloads the Excel report; the manager gets the simple spreadsh
   await signInTo(page, OWNER);
   await page.goto("/farm/reports");
   const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Excel report" }).click()]);
-  expect(file.suggestedFilename()).toMatch(/^Natnate_Farm_Report_\d{4}-\d\d-\d\d_to_\d{4}-\d\d-\d\d\.xlsx$/);
+  expect(file.suggestedFilename()).toMatch(/^Netnat_Kal_Farm_Report_\d{4}-\d\d-\d\d_to_\d{4}-\d\d-\d\d\.xlsx$/);
   expect((await readFile(await file.path())).subarray(0, 2).toString()).toBe("PK");
   await expect(page.getByRole("button", { name: "Excel report" })).toBeEnabled();
 

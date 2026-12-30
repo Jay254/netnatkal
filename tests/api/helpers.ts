@@ -17,7 +17,7 @@ export const makeApp = () => buildApp(() => undefined);
 export async function emptyDatabase() {
   const tables = ["treatments", "health_rules", "health_products", "photos", "flock_batches", "payments", "expenses", "cash_closes", "item_movements", "purchase_lines", "purchases", "items", "suppliers", "attendance", "number_series", "sales", "collections", "egg_movements", "flock_events", "places", "flock_groups", "prices", "counting_modes", "customer_sessions", "customer_accounts", "customers", "password_resets", "staff_sessions", "staff", "audit_events"];
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t}"`).join(", ")} CASCADE`);
-  await prisma.businessDetails.update({ where: { id: 1 }, data: { name: "Natnate Limited", phone: null, location: null, kraPin: null, till: null, vetName: null, vetPhone: null } });
+  await prisma.businessDetails.update({ where: { id: 1 }, data: { name: "Netnat & Kal Limited", phone: null, location: null, kraPin: null, till: null, vetName: null, vetPhone: null } });
   staffSessions.forget();
   customerSessions.forget();
 }

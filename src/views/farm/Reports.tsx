@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Bird, Download, Egg, FileSpreadsheet, Printer, Receipt, Scale, TrendingUp } from "lucide-react";
+import { COMPANY_FILE } from "@shared/brand";
 import { formatEggs } from "@shared/eggs";
 import { farmDay } from "@shared/time";
 import { TextField } from "@/components/form/Fields";
@@ -22,7 +23,7 @@ const shillings = (n: number) => (n < 0 ? `− ${kes(-n)}` : kes(n));
 /** The same figures as the table, for a spreadsheet. */
 function download(r: Report) {
   const rows = [["Day", "Eggs collected", "Eggs sold", "Cash in KES", "M-Pesa in KES", "Given back KES", "Spent KES", "Left KES"], ...r.days.map((d) => [d.day, d.collected, d.sold, d.cash, d.mpesa, d.refunds, d.spent, moneyIn(d) - d.spent])];
-  saveCsv(`natnate-${r.from}-to-${r.to}`, rows);
+  saveCsv(`${COMPANY_FILE}-${r.from}-to-${r.to}`, rows);
 }
 
 /** The owner's workbook: every sheet, made by the server. */
@@ -34,7 +35,7 @@ function ExcelButton({ from, to }: { from: string; to: string }) {
     setProblem("");
     try {
       const { data } = await farmApi.get<Blob>(`/reports/workbook?from=${from}&to=${to}`, { responseType: "blob", timeout: 120_000 });
-      saveFile(`Natnate_Farm_Report_${from}_to_${to}.xlsx`, data);
+      saveFile(`${COMPANY_FILE}_Farm_Report_${from}_to_${to}.xlsx`, data);
     } catch (e) {
       setProblem(errorMessage(e));
     } finally {

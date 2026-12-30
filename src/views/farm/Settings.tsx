@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { ArrowUpRight, Building2, CalendarClock, Egg, HeartPulse, Smartphone, Tag, type LucideIcon } from "lucide-react";
+import { COMPANY } from "@shared/brand";
 import { businessSchema, countingModeSchema, priceSchema } from "@shared/schemas";
 import { farmDay, formatDay, formatMoment, fromFarmInput, toFarmInput } from "@shared/time";
 import { Choices, FormError, NumberField, Submit, TextField } from "@/components/form/Fields";
@@ -72,7 +73,7 @@ function BusinessForm({ business, onSaved }: { business: Business; onSaved: () =
   return (
     <form className="f-form" onSubmit={save} noValidate>
       <Section icon={Building2} title="The business" step="Business" done={Boolean(name && phone && location)}>
-        <TextField required label="Business name" placeholder="e.g. Natnate Limited" value={name} onChange={setName} error={errorFor("name")} />
+        <TextField required label="Business name" placeholder={`e.g. ${COMPANY}`} value={name} onChange={setName} error={errorFor("name")} />
         <TextField half label="Phone customers can call" type="tel" value={phone} onChange={setPhone} placeholder="0712 345 678" error={errorFor("phone")} />
         <TextField half label="Where the farm is" value={location} onChange={setLocation} placeholder="e.g. Chematich, near Kitale" error={errorFor("location")} />
       </Section>

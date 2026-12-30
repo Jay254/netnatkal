@@ -1,5 +1,6 @@
 import { PORT } from '@server/lib/env';
 import next from 'next';
+import { COMPANY } from '@shared/brand';
 import { buildApp } from '@server/app';
 import prisma, { checkDatabase, keepReady } from '@server/services/prisma';
 
@@ -14,7 +15,7 @@ async function main() {
     if (err.code !== 'EAFNOSUPPORT' && err.code !== 'EADDRNOTAVAIL') throw err;
     return app.listen({ port: PORT, host: '0.0.0.0' });
   });
-  console.log(`\nNatnate Limited running on http://localhost:${PORT}`);
+  console.log(`\n${COMPANY} running on http://localhost:${PORT}`);
   if (!(await checkDatabase())) console.error('Database unreachable. Check that it is running and that DATABASE_URL in .env is correct.');
   const stopTouching = keepReady();
 

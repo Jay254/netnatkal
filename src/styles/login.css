@@ -64,7 +64,8 @@
   .lg-farm { padding: 24px 20px 40px; }
   .lg-farm::before { left: auto; right: -34px; bottom: -8px; height: 124px; transform: none; }
   .lg-farm::after { bottom: -150px; width: 150%; height: 180px; }
-  .lg-name { font-size: 27px; }
+  .lg-name { font-size: 26px; }
+  .lg-farm .lg-brand { padding-right: 84px; } /* keeps the name off the sun in the corner */
   .lg-tag { margin-top: 4px; font-size: 15px; }
   .lg-farm .hen, .lg-cloud { display: none; } /* no room for the hen and the logo */
   .lg-side { place-items: start center; padding: 30px 20px 32px; }

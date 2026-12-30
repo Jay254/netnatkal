@@ -27,7 +27,7 @@ const sell = (who: Staff, eggs: number, payments: unknown, more: Entry = {}) => 
 const stock = async () => (await worker.send("GET", "/api/farm/eggs")).body.stock;
 const saleOf = async (id: string) => (await owner.send("GET", `/api/farm/sales/${id}`)).body.sale;
 const counter = async () => (await manager.send("GET", "/api/farm/sales/counter")).body;
-const openShop = () => owner.send("PUT", "/api/farm/settings/business", { name: "Natnate Limited", till: "123456" });
+const openShop = () => owner.send("PUT", "/api/farm/settings/business", { name: "Netnat & Kal Limited", till: "123456" });
 const order = (c: Client, trays: number, id = uuid()) => c.send("POST", "/api/shop/orders", { id, trays });
 
 describe("selling at the counter", () => {

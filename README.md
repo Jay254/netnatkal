@@ -1,4 +1,4 @@
-# Natnate Limited
+# Netnat & Kal Limited
 
 Egg farm management. Customers use `/`, staff use `/farm`. One Node process serves the Next.js pages and the API (`/api/...`).
 

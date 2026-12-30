@@ -1,4 +1,4 @@
-# Natnate Limited: egg farm management
+# Netnat & Kal Limited: egg farm management
 
 Egg farm in Chematich, near Kitale, Kenya. KES, Africa/Nairobi. Staff are farm workers on phones: speed and clarity of entry beat features.
 

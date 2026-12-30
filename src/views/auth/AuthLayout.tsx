@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { COMPANY } from "@shared/brand";
 import FarmMark from "@/components/FarmMark";
 import HenScene from "@/views/auth/HenScene";
 
@@ -11,7 +12,7 @@ export default function AuthLayout({ children, eyesShut = false }: { children: R
       <div className="lg-wrap">
         <div className="lg-card">
           <section className="lg-farm">
-            <div className="lg-brand"><FarmMark size={64} /><div><p className="lg-name">Natnate Limited</p><p className="lg-tag">Chicken management</p></div></div>
+            <div className="lg-brand"><FarmMark size={64} /><div><p className="lg-name">{COMPANY}</p><p className="lg-tag">Chicken management</p></div></div>
             <Cloud n={1} /><Cloud n={2} /><Cloud n={3} />
             <HenScene eyesShut={eyesShut} />
           </section>

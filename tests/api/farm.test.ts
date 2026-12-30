@@ -145,7 +145,7 @@ describe("settings", () => {
   });
   it("saves business details and logs the old ones", async () => {
     const o = await staffClient(app, "owner");
-    expect((await o.send("PUT", "/api/farm/settings/business", { name: "Natnate Limited", phone: "0712 345 678", location: "Chematich", kraPin: "" })).body.phone).toBe("0712345678");
+    expect((await o.send("PUT", "/api/farm/settings/business", { name: "Netnat & Kal Limited", phone: "0712 345 678", location: "Chematich", kraPin: "" })).body.phone).toBe("0712345678");
     const log = await prisma.auditEvent.findFirstOrThrow({ where: { action: "Changed business details" } });
     expect(log.details).toMatchObject({ before: { phone: null }, after: { phone: "0712345678" } });
   });

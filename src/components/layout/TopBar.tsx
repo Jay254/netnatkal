@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Clock, LogOut } from "lucide-react";
 import { useStaff } from "@/context/session";
+import { COMPANY } from "@shared/brand";
 import FarmMark from "@/components/FarmMark";
 import { useLocation } from "@/lib/router";
 import { findActiveItem, navigationFor } from "./navigation";
@@ -35,7 +36,7 @@ export default function TopBar({ onSignOut }: { onSignOut: () => void }) {
   return (
     <header className={`topbar${show ? "" : " away"}`}>
       <span className="topbar-mark"><FarmMark size={40} /></span>
-      <h1>{findActiveItem(navigationFor(user.role), pathname)?.label ?? "Natnate Limited"}</h1>
+      <h1>{findActiveItem(navigationFor(user.role), pathname)?.label ?? COMPANY}</h1>
       <span className="status-chip topbar-clock"><Clock size={15} aria-hidden="true" /><span>{dateFmt.format(now)}</span><span className="tnum">{timeFmt.format(now)}</span></span>
       <button type="button" className="icon-btn topbar-out" onClick={onSignOut} title="Sign out" aria-label="Sign out"><LogOut size={19} aria-hidden="true" /></button>
     </header>
