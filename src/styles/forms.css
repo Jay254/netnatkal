@@ -56,7 +56,9 @@ fieldset.f-field > .f-label { margin-bottom: 7px; }
 .cards .f-choice > span:last-child { min-width: 0; overflow-wrap: anywhere; }
 .cards .f-choice input { position: absolute; left: 12px; top: calc(50% - 16px); width: 32px; height: 32px; opacity: 0; }
 .cards .f-choice.on { background: var(--green-light); color: var(--ink); box-shadow: 0 0 0 2px var(--ring); }
-.f-choice.on .fm-card-tile { background: var(--green); color: #fff; }
+/* A choice card's tile is a round button: empty until chosen, then green with a tick */
+.cards .fm-card-tile { border-radius: 50%; background: var(--surface); border: 2px solid var(--border-strong); }
+.f-choice.on .fm-card-tile { background: var(--green); border-color: var(--green); color: #fff; }
 @media (hover: hover) and (pointer: fine) { .f-choices:not(.cards) .f-choice { min-height: 40px; } }
 .f-tick { display: flex; align-items: center; gap: 12px; min-height: var(--f-h); font-size: var(--f-text); line-height: 1.4; cursor: pointer; }
 .f-tick input { flex-shrink: 0; width: 22px; height: 22px; margin: 0; accent-color: var(--green); }

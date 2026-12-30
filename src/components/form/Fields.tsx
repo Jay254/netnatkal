@@ -6,11 +6,6 @@ import { SheetClose, SheetSteps } from "./sheet-close";
 
 /* Form pieces sized for thumbs, for both sides of the app (styles: .f-* in styles/forms.css). */
 
-/** "KE" for "Kenya Eggs": the tile on a choice card. */
-const initials = (name: string) => {
-  const words = name.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2)).toUpperCase();
-};
 const OPTIONAL = " (optional)";
 
 type Layout = {
@@ -104,7 +99,7 @@ export function Choices<T extends string>({ label, error, required, half, value,
         {options.map((o) => (
           <label key={o.value} className={`f-choice${o.value === value ? " on" : ""}`}>
             <input type="radio" name={name} checked={o.value === value} onChange={() => onChange(o.value)} />
-            {cards && <span className="fm-card-tile" aria-hidden="true">{o.value === value ? <Check size={15} strokeWidth={3} /> : initials(o.label)}</span>}
+            {cards && <span className="fm-card-tile" aria-hidden="true">{o.value === value && <Check size={15} strokeWidth={3} />}</span>}
             <span><b>{o.label}</b>{o.hint && <small>{o.hint}</small>}</span>
           </label>
         ))}
