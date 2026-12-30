@@ -40,37 +40,64 @@ export default function OrderEggs() {
     e.preventDefault();
     if (await submit(orderSchema, { id, trays, payBy: payBy as PayBy }, (v) => shopApi.post("/orders", v))) navigate(`/orders/${id}`);
   };
+  const open = (o: Offer) => o.canOrder && o.availability !== "sold_out";
+  const business = offer.data?.business;
   return (
     <div className="sh-home">
       <div className="sh-hero">
-        <h1>Fresh eggs, straight from the farm</h1>
-        <EggStack trays={trays} />
+        <h1>Fresh eggs from our farm in Chematich</h1>
+        <EggStack trays={offer.data && !open(offer.data) ? 0 : trays} />
       </div>
-      <section className="sh-card" aria-label="Eggs by the tray">
-        <Loaded state={offer}>
-          {({ pricePerCrate, canOrder, availability, business }) => {
-            const here = canOrder && availability !== "sold_out";
-            return (
-              <form className="f-form sh-order" onSubmit={order} noValidate>
-                {pricePerCrate === null ? <p>Call the farm for today&apos;s price.</p> : (
-                  <>
-                    <p className={`pill ${HAVE[availability].pill}`}>{HAVE[availability].label}</p>
-                    <p className="sh-price"><b><small>KES</small> {number(pricePerCrate)}</b><span>for a tray of 30 eggs</span></p>
-                    <NumberField required label="How many trays?" value={typed} onChange={setTrays} min={1} error={errorFor("trays")} />
-                    <p className="sh-total" aria-live="polite"><span>{number(trays * 30)} eggs</span><b>KES {number(trays * pricePerCrate)}</b></p>
-                  </>
-                )}
-                {here && user && ways.length > 1 && <Choices required label="How will you pay?" value={chosen} onChange={setChosen} options={PAY_BY} error={errorFor("payBy")} />}
-                <FormError>{otherError("trays", ...(ways.length > 1 ? ["payBy"] : []))}</FormError>
-                {otherError("trays") && user && <Link to="/orders" className="f-link">Open my orders</Link>}
-                {here && (user ? <Submit busy={busy}>{payBy === "cash" ? "Order" : "Order and pay"}</Submit> : <Link to="/signin" className="f-btn f-btn-main f-btn-huge">Sign in to order</Link>)}
-                {business.phone && <a className={`f-btn${here ? "" : " f-btn-main f-btn-huge"}`} href={`tel:${business.phone}`}><Phone size={22} aria-hidden="true" /> Call {spokenPhone(business.phone)}</a>}
-                {here && payBy && <p className="sh-soon">{PAY_TEXT[payBy]}</p>}
-                {business.location && <p className="sh-where"><MapPin size={20} aria-hidden="true" /> {business.location}</p>}
-              </form>
-            );
-          }}
-        </Loaded>
+      <div className="sh-counter">
+        <section className="sh-card" aria-label="Eggs by the tray">
+          <Loaded state={offer}>
+            {(data) => {
+              const { pricePerCrate, availability } = data;
+              const here = open(data);
+              const asks = here && !!user && ways.length > 1;
+              return (
+                <form className={`f-form sh-order${asks ? " asks" : ""}${here ? "" : " shut"}`} onSubmit={order} noValidate>
+                  {pricePerCrate === null ? <p className="sh-offer">Call the farm for today&apos;s price.</p> : (
+                    <div className="sh-offer">
+                      <p className={`pill ${HAVE[availability].pill}`}>{HAVE[availability].label}</p>
+                      <p className="sh-price"><b><small>KES</small> {number(pricePerCrate)}</b><span>for a tray of 30 eggs</span></p>
+                    </div>
+                  )}
+                  {here && pricePerCrate !== null && (
+                    <>
+                      <div className="sh-many"><NumberField required label="How many trays?" value={typed} onChange={setTrays} min={1} error={errorFor("trays")} /></div>
+                      <p className="sh-total" aria-live="polite"><span>{number(trays * 30)} eggs</span><b>KES {number(trays * pricePerCrate)}</b></p>
+                    </>
+                  )}
+                  {asks && <div className="sh-pay"><Choices required label="How will you pay?" value={chosen} onChange={setChosen} options={PAY_BY} error={errorFor("payBy")} /></div>}
+                  <div className="sh-go">
+                    {here && (user ? <Submit busy={busy}>{payBy === "mpesa" ? "Order and pay" : "Order"}</Submit> : <Link to="/signin" className="f-btn f-btn-main f-btn-huge">Sign in to order</Link>)}
+                    {!here && data.business.phone && <a className="f-btn f-btn-main f-btn-huge" href={`tel:${data.business.phone}`}><Phone size={22} aria-hidden="true" /> Call {spokenPhone(data.business.phone)}</a>}
+                  </div>
+                  <div className="sh-note">
+                    <FormError>{otherError("trays", ...(ways.length > 1 ? ["payBy"] : []))}</FormError>
+                    {otherError("trays") && user && <Link to="/orders" className="f-link">Open my orders</Link>}
+                    {here && user && payBy && <p className="sh-soon">{PAY_TEXT[payBy]}</p>}
+                  </div>
+                </form>
+              );
+            }}
+          </Loaded>
+        </section>
+      </div>
+      <section className="sh-how" aria-labelledby="how">
+        <h2 id="how">From order to eggs</h2>
+        <ol>
+          <li><h3>Order your trays</h3><p>{user ? "Say how many you want and press Order." : "Say how many you want and sign in with your phone number."}</p></li>
+          <li><h3>We keep them for you</h3><p>Your eggs wait at the farm until the end of the next day.</p></li>
+          <li><h3>Collect and pay</h3><p>Pay in cash or by M-Pesa at the farm.{ways.includes("mpesa") && ` You can also pay by M-Pesa when you order: you then have ${HOLD_MINUTES} minutes to pay.`}</p></li>
+        </ol>
+        {(business?.location || business?.phone) && (
+          <div className="sh-find">
+            {business.location && <p><MapPin size={22} aria-hidden="true" /> {business.location}</p>}
+            {business.phone && <a href={`tel:${business.phone}`}><Phone size={20} aria-hidden="true" /> Call {spokenPhone(business.phone)}</a>}
+          </div>
+        )}
       </section>
     </div>
   );
