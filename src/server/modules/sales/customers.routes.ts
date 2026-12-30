@@ -74,7 +74,7 @@ export default async function customerRoutes(app: FastifyInstance) {
       return account.phone;
     });
     customerSessions.forget();
-    forgetPinFailures(phone);
+    await forgetPinFailures(phone);
     return { id };
   });
 }

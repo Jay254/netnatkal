@@ -13,14 +13,14 @@ import prisma from '@server/services/prisma';
 const MINUTE = 60_000;
 const CODE_TTL_MS = 5 * MINUTE;
 
-const loginFailures = attemptLimiter(8, 15 * MINUTE);
+const loginFailures = attemptLimiter('login', 8, 15 * MINUTE);
 /** After a new password, earlier wrong ones no longer keep the person out. */
-export function forgetLoginFailures({ email, phone }: { email: string | null; phone: string | null }) {
-  for (const name of [email, phone]) if (name) loginFailures.clearName(name);
+export async function forgetLoginFailures({ email, phone }: { email: string | null; phone: string | null }) {
+  for (const name of [email, phone]) if (name) await loginFailures.clearName(name);
 }
-const changeFailures = attemptLimiter(8, 15 * MINUTE);
-const codeFailures = attemptLimiter(5, CODE_TTL_MS);
-const codeRequests = attemptLimiter(3, 15 * MINUTE);
+const changeFailures = attemptLimiter('password-change', 8, 15 * MINUTE);
+const codeFailures = attemptLimiter('reset-code', 5, CODE_TTL_MS);
+const codeRequests = attemptLimiter('reset-request', 3, 15 * MINUTE);
 
 // Compared against when the account doesn't exist, so the answer takes as long as for a wrong password.
 const NO_ACCOUNT_HASH = bcrypt.hashSync(crypto.randomUUID(), 10);
@@ -37,17 +37,17 @@ export default async function authRoutes(app: FastifyInstance) {
     const isEmail = identifier.includes('@');
     const login = isEmail ? normalizeEmail(identifier) : normalizePhone(identifier);
     const key = `${req.ip}|${login ?? identifier}`;
-    if (loginFailures.blocked(key)) throw new HttpError(429, 'Too many wrong passwords. Try again in 15 minutes, or reset your password.');
+    if (await loginFailures.blocked(key)) throw new HttpError(429, 'Too many wrong passwords. Try again in 15 minutes, or reset your password.');
 
     const staff = login ? await prisma.staff.findUnique({ where: isEmail ? { email: login } : { phone: login } }) : null;
     const matches = await bcrypt.compare(password, staff?.password ?? NO_ACCOUNT_HASH);
     if (!staff || !matches) {
-      loginFailures.fail(key);
+      await loginFailures.fail(key);
       throw new HttpError(401, 'That email, phone or password is not right');
     }
     if (!staff.active) throw new HttpError(403, 'This account is turned off. Ask the farm owner to turn it back on.');
 
-    loginFailures.clear(key);
+    await loginFailures.clear(key);
     await staffSessions.start(req, res, staff.id);
     await audit(prisma, req, { action: 'Signed in', by: { staffId: staff.id, name: staff.name } });
     return { user: publicStaff(staff) };
@@ -64,10 +64,10 @@ export default async function authRoutes(app: FastifyInstance) {
   app.post('/password', signedIn, async (req, res) => {
     const { current, next } = read(changePasswordSchema, req.body);
     const { id } = req.staff;
-    if (changeFailures.blocked(id)) throw new HttpError(429, 'Too many wrong passwords. Try again in 15 minutes.');
+    if (await changeFailures.blocked(id)) throw new HttpError(429, 'Too many wrong passwords. Try again in 15 minutes.');
     const staff = await prisma.staff.findUniqueOrThrow({ where: { id } });
     if (!(await bcrypt.compare(current, staff.password))) {
-      changeFailures.fail(id);
+      await changeFailures.fail(id);
       throw new HttpError(422, 'Your current password is not right', 'current');
     }
     if (current === next) throw new HttpError(422, 'Choose a password you are not using now', 'next');
@@ -88,8 +88,8 @@ export default async function authRoutes(app: FastifyInstance) {
     const email = normalizeEmail(text(req.body?.email));
     if (!email.includes('@')) throw new HttpError(422, 'Enter your email address');
     if (!isMailConfigured()) throw new HttpError(503, 'Email is not set up on the server yet. Ask the farm owner to reset your password.');
-    if (codeRequests.blocked(email)) throw new HttpError(429, 'Too many codes requested. Try again in 15 minutes.');
-    codeRequests.fail(email);
+    if (await codeRequests.blocked(email)) throw new HttpError(429, 'Too many codes requested. Try again in 15 minutes.');
+    await codeRequests.fail(email);
 
     const staff = await prisma.staff.findUnique({ where: { email } });
     if (staff?.active) {
@@ -106,14 +106,14 @@ export default async function authRoutes(app: FastifyInstance) {
 
   /** The matching unused code. Wrong guesses are limited per email. */
   async function findReset(email: string, code: string) {
-    if (!codeFailures.blocked(email)) {
+    if (!(await codeFailures.blocked(email))) {
       const reset = await prisma.passwordReset.findFirst({
         where: { staff: { email, active: true }, usedAt: null, expiresAt: { gt: new Date() } },
         orderBy: { createdAt: 'desc' },
         include: { staff: true },
       });
       if (reset && (await bcrypt.compare(code, reset.codeHash))) return reset;
-      codeFailures.fail(email);
+      await codeFailures.fail(email);
     }
     throw new HttpError(422, 'That code is wrong or has expired. Send a new one.');
   }
@@ -134,7 +134,7 @@ export default async function authRoutes(app: FastifyInstance) {
       await audit(tx, req, { action: 'Reset password by email', entity: 'staff', entityId: staff.id, by: { staffId: staff.id, name: staff.name } });
     });
     staffSessions.forget();
-    forgetLoginFailures(staff);
+    await forgetLoginFailures(staff);
     return { message: 'Password changed' };
   });
 }

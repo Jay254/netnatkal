@@ -75,7 +75,7 @@ export default async function staffRoutes(app: FastifyInstance) {
       return staff;
     });
     staffSessions.forget();
-    forgetLoginFailures(person);
+    await forgetLoginFailures(person);
     return { message: 'Password set' };
   });
 }

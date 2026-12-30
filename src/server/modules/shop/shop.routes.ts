@@ -15,14 +15,14 @@ import type { Payment, Sale } from '@prisma/client';
 
 const MINUTE = 60_000;
 // A 6-digit PIN needs a limit per phone number as well: many addresses guessing at one account.
-const failuresHere = attemptLimiter(5, 15 * MINUTE);
-const failuresPerPhone = attemptLimiter(20, 60 * MINUTE);
+const failuresHere = attemptLimiter('pin-here', 5, 15 * MINUTE);
+const failuresPerPhone = attemptLimiter('pin-phone', 20, 60 * MINUTE);
 /** After staff set a new PIN, earlier wrong ones no longer keep the customer out. */
-export function forgetPinFailures(phone: string) {
-  failuresHere.clearName(phone);
-  failuresPerPhone.clear(phone);
+export async function forgetPinFailures(phone: string) {
+  await failuresHere.clearName(phone);
+  await failuresPerPhone.clear(phone);
 }
-const signUps = attemptLimiter(10, 60 * MINUTE);
+const signUps = attemptLimiter('sign-up', 10, 60 * MINUTE);
 
 const NO_ACCOUNT_HASH = bcrypt.hashSync(crypto.randomUUID(), 10);
 const publicCustomer = ({ name, phone }: Pick<SignedInCustomer, 'name' | 'phone'>) => ({ name, phone });
@@ -51,7 +51,7 @@ export default async function shopRoutes(app: FastifyInstance) {
   /** Always makes a new customer. It never attaches older purchases to a phone number nobody has proven is theirs. */
   app.post('/auth/signup', open, async (req, res) => {
     const { name, phone, pin } = read(signUpSchema, req.body);
-    if (signUps.blocked(req.ip)) throw new HttpError(429, 'Too many new accounts from here. Try again in an hour.');
+    if (await signUps.blocked(req.ip)) throw new HttpError(429, 'Too many new accounts from here. Try again in an hour.');
     const pinHash = await bcrypt.hash(pin, 10);
     const account = await prisma.$transaction(async (tx) => {
       const customer = await tx.customer.create({ data: { name, phone } });
@@ -62,7 +62,7 @@ export default async function shopRoutes(app: FastifyInstance) {
       if (isTaken(err, 'phone')) throw new HttpError(409, 'This number already has an account. Sign in, or call the farm if you forgot your PIN.', 'phone');
       throw err;
     });
-    signUps.fail(req.ip);
+    await signUps.fail(req.ip);
     await customerSessions.start(req, res, account.id);
     return res.status(201).send({ user: publicCustomer({ name, phone }) });
   });
@@ -70,12 +70,12 @@ export default async function shopRoutes(app: FastifyInstance) {
   app.post('/auth/login', open, async (req, res) => {
     const { phone, pin } = read(customerSignInSchema, req.body);
     const key = `${req.ip}|${phone}`;
-    if (failuresHere.blocked(key) || failuresPerPhone.blocked(phone)) throw new HttpError(429, 'Too many wrong PINs. Try again later, or call the farm.');
+    if ((await failuresHere.blocked(key)) || (await failuresPerPhone.blocked(phone))) throw new HttpError(429, 'Too many wrong PINs. Try again later, or call the farm.');
     const account = await prisma.customerAccount.findUnique({ where: { phone }, include: { customer: true } });
     const matches = await bcrypt.compare(pin, account?.pinHash ?? NO_ACCOUNT_HASH);
     if (!account || !matches) {
-      failuresHere.fail(key);
-      failuresPerPhone.fail(phone);
+      await failuresHere.fail(key);
+      await failuresPerPhone.fail(phone);
       throw new HttpError(401, 'That phone number or PIN is not right');
     }
     if (!account.active) throw new HttpError(403, 'This account is turned off. Please call the farm.');
@@ -183,10 +183,10 @@ export default async function shopRoutes(app: FastifyInstance) {
   app.post('/me/pin', customers, async (req, res) => {
     const { current, next } = read(changePinSchema, req.body);
     const { accountId, customerId, phone } = req.customer;
-    if (failuresPerPhone.blocked(phone)) throw new HttpError(429, 'Too many wrong PINs. Try again later.');
+    if (await failuresPerPhone.blocked(phone)) throw new HttpError(429, 'Too many wrong PINs. Try again later.');
     const account = await prisma.customerAccount.findUniqueOrThrow({ where: { id: accountId } });
     if (!(await bcrypt.compare(current, account.pinHash))) {
-      failuresPerPhone.fail(phone);
+      await failuresPerPhone.fail(phone);
       throw new HttpError(422, 'Your current PIN is not right', 'current');
     }
     const pinHash = await bcrypt.hash(next, 10);
