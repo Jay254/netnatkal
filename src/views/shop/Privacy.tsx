@@ -8,6 +8,7 @@ export default function Privacy() {
       <ul>
         <li>Your name and phone number, so we know whose account it is and can reach you.</li>
         <li>Your PIN, scrambled so that nobody can read it, not even us.</li>
+        <li>What you order, what you pay and the M-Pesa code you give us, so we can keep your eggs for you and keep our books.</li>
         <li>When you sign in and change your details, and the internet address used, to keep accounts safe.</li>
       </ul>
       <h2>What we don&apos;t do</h2>

@@ -47,6 +47,24 @@ model Staff {
   eggApprovals EggMovement[] @relation("eggApprovals")
   collected    Collection[]  @relation("collector")
 
+  sales           Sale[]          @relation("saleEntries")
+  handovers       Sale[]          @relation("saleHandovers")
+  saleVoids       Sale[]          @relation("saleVoids")
+  payments        Payment[]       @relation("paymentEntries")
+  verified        Payment[]       @relation("paymentChecks")
+  expenses        Expense[]       @relation("expenseEntries")
+  expenseVoids    Expense[]       @relation("expenseVoids")
+  cashCloses      CashClose[]
+  itemEntries     ItemMovement[]  @relation("itemEntries")
+  itemVoids       ItemMovement[]  @relation("itemVoids")
+  purchases       Purchase[]
+  attendance      Attendance[]    @relation("attendance")
+  attendanceEdits Attendance[]    @relation("attendanceEdits")
+  treatments      Treatment[]     @relation("treatmentEntries")
+  treatmentVoids  Treatment[]     @relation("treatmentVoids")
+  treatmentsGiven Treatment[]     @relation("treatmentsGiven")
+  approvals       HealthProduct[]
+
   @@map("staff")
 }
 
@@ -93,6 +111,7 @@ model Customer {
   updatedAt DateTime     @updatedAt @map("updated_at")
 
   account CustomerAccount?
+  sales   Sale[]
 
   @@index([phone])
   @@map("customers")
@@ -137,6 +156,8 @@ model FlockGroup {
 
   events      FlockEvent[]
   collections Collection[]
+  itemsUsed   ItemMovement[]
+  batches     FlockBatch[]
 
   @@map("flock_groups")
 }
@@ -221,6 +242,11 @@ enum EggMovementType {
   broken // broken or gone bad in the store
   gift
   home_use
+  sold // handed over to a customer; the sale has the money
+  returned // came back when a sale was cancelled
+  held // moved from the store to the held pile: a medicine's withdrawal period covers them
+  released // back from the held pile: the owner decided they are safe
+  thrown_away // out of the held pile
   count // the store was counted: from here on it holds exactly `counted`
 }
 
@@ -238,6 +264,7 @@ model EggMovement {
   type           EggMovementType
   eggs           Int? // + in, - out; empty for a count
   counted        Int? // counts only
+  held           Int? // + into, - out of the held pile. Its eggs can't be sold, and are never part of the stock
   reason         String?
   note           String?
   recipient      String? // gifts only
@@ -259,9 +286,16 @@ model EggMovement {
   voidReason     String?         @map("void_reason")
 
   collection Collection?
+  saleId     String?     @map("sale_id") // sold and returned only
+  sale       Sale?       @relation(fields: [saleId], references: [id], onDelete: Restrict)
+
+  treatmentId String?    @map("treatment_id") // held only: the treatment that caused it
+  treatment   Treatment? @relation(fields: [treatmentId], references: [id], onDelete: Restrict)
 
   @@index([happenedAt])
   @@index([type, happenedAt])
+  @@index([saleId])
+  @@index([treatmentId])
   @@map("egg_movements")
 }
 
@@ -278,6 +312,7 @@ model Collection {
   session       CollectionSession
   good          Int
   broken        Int
+  apart         Boolean           @default(false) // the treated group's eggs, kept apart from the rest
   groupId       String?           @map("group_id")
   group         FlockGroup?       @relation(fields: [groupId], references: [id], onDelete: Restrict)
   placeId       String?           @map("place_id")
@@ -287,6 +322,431 @@ model Collection {
 
   @@index([groupId])
   @@map("collections")
+}
+
+// ── Selling ────────────────────────────────────────────────────────────────────
+
+enum SaleChannel {
+  counter
+  online
+}
+
+enum SaleStatus {
+  awaiting_payment // holds its eggs until `reservedUntil`, or until staff answer the M-Pesa code
+  paid
+  ready
+  collected
+  cancelled // before it was paid
+  voided // after it was paid: the money was given back
+}
+
+/// One sale, at the counter or ordered online. It keeps the price it used. Eggs leave the store when handed over;
+/// money counts when it is paid in full. No sale is ever owed.
+model Sale {
+  id             String      @id // made on the phone, so sending it twice saves it once
+  number         Int?        @unique // the invoice number, given when it is paid
+  channel        SaleChannel
+  status         SaleStatus
+  customerId     String?     @map("customer_id")
+  customer       Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName   String      @map("customer_name") // as it was then
+  customerPhone  String?     @map("customer_phone")
+  eggs           Int
+  perCrate       Int         @map("per_crate")
+  perLooseEgg    Int         @map("per_loose_egg")
+  discount       Int         @default(0)
+  discountReason String?     @map("discount_reason")
+  total          Int
+  note           String?
+  overrideReason String?     @map("override_reason") // the owner sold more than was free
+  reservedUntil  DateTime?   @map("reserved_until")
+  claimedCode    String?     @map("claimed_code") // the M-Pesa code the customer typed in; not yet a payment
+  claimedAt      DateTime?   @map("claimed_at")
+  demo           Boolean     @default(false)
+  happenedAt     DateTime    @map("happened_at")
+  enteredAt      DateTime    @default(now()) @map("entered_at")
+  enteredById    String?     @map("entered_by_id")
+  enteredBy      Staff?      @relation("saleEntries", fields: [enteredById], references: [id])
+  paidAt         DateTime?   @map("paid_at")
+  readyAt        DateTime?   @map("ready_at")
+  collectedAt    DateTime?   @map("collected_at")
+  handedOverById String?     @map("handed_over_by_id")
+  handedOverBy   Staff?      @relation("saleHandovers", fields: [handedOverById], references: [id])
+  endedAt        DateTime?   @map("ended_at") // cancelled or voided
+  endReason      String?     @map("end_reason")
+  endedById      String?     @map("ended_by_id")
+  endedBy        Staff?      @relation("saleVoids", fields: [endedById], references: [id])
+
+  payments  Payment[]
+  movements EggMovement[]
+
+  @@index([status])
+  @@index([paidAt])
+  @@index([customerId, enteredAt])
+  @@map("sales")
+}
+
+enum PaymentMethod {
+  cash
+  mpesa
+}
+
+/// Money received for a sale. Refunds are dated, so a finished day never changes.
+model Payment {
+  id           String        @id @default(cuid())
+  saleId       String        @map("sale_id")
+  sale         Sale          @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  method       PaymentMethod
+  amount       Int
+  code         String? // M-Pesa receipt number as typed
+  liveCode     String?       @unique @map("live_code") // the same while the payment stands, so a receipt counts once
+  receivedAt   DateTime      @map("received_at")
+  enteredAt    DateTime      @default(now()) @map("entered_at")
+  enteredById  String?       @map("entered_by_id")
+  enteredBy    Staff?        @relation("paymentEntries", fields: [enteredById], references: [id])
+  verifiedAt   DateTime?     @map("verified_at") // M-Pesa only: the owner saw it on the Till
+  verifiedById String?       @map("verified_by_id")
+  verifiedBy   Staff?        @relation("paymentChecks", fields: [verifiedById], references: [id])
+  refundedAt   DateTime?     @map("refunded_at")
+
+  @@index([saleId])
+  @@index([receivedAt])
+  @@index([refundedAt])
+  @@map("payments")
+}
+
+/// The next number of a series, taken in the same transaction as the record that uses it, so none is skipped or repeated.
+model NumberSeries {
+  id   String @id
+  next Int    @default(1)
+
+  @@map("number_series")
+}
+
+// ── Money out ──────────────────────────────────────────────────────────────────
+
+enum PaidFrom {
+  cash
+  mpesa
+  bank
+}
+
+model Supplier {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  supplies  String? // what they sell
+  note      String?
+  active    Boolean  @default(true)
+  demo      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  purchases Purchase[]
+  expenses  Expense[]
+
+  @@map("suppliers")
+}
+
+model Expense {
+  id          String    @id // made on the phone
+  amount      Int
+  category    String
+  what        String
+  paidFrom    PaidFrom  @map("paid_from")
+  supplierId  String?   @map("supplier_id")
+  supplier    Supplier? @relation(fields: [supplierId], references: [id])
+  purchaseId  String?   @map("purchase_id") // it paid this bill
+  purchase    Purchase? @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  demo        Boolean   @default(false)
+  happenedAt  DateTime  @map("happened_at")
+  enteredAt   DateTime  @default(now()) @map("entered_at")
+  enteredById String?   @map("entered_by_id")
+  enteredBy   Staff?    @relation("expenseEntries", fields: [enteredById], references: [id])
+  voidedAt    DateTime? @map("voided_at")
+  voidedById  String?   @map("voided_by_id")
+  voidedBy    Staff?    @relation("expenseVoids", fields: [voidedById], references: [id])
+  voidReason  String?   @map("void_reason")
+
+  @@index([happenedAt])
+  @@index([purchaseId])
+  @@map("expenses")
+}
+
+/// The cash box counted. Each covers everything entered since the one before, so late entries land in the next one.
+model CashClose {
+  id         String   @id // made on the phone
+  closedAt   DateTime @default(now()) @map("closed_at")
+  opening    Int
+  cashIn     Int      @map("cash_in")
+  refunds    Int
+  spent      Int
+  counted    Int
+  takenOut   Int      @map("taken_out") // to the owner or the bank; the rest opens the next one
+  note       String?
+  closedById String?  @map("closed_by_id")
+  closedBy   Staff?   @relation(fields: [closedById], references: [id])
+
+  @@index([closedAt])
+  @@map("cash_closes")
+}
+
+// ── Stores and buying ──────────────────────────────────────────────────────────
+
+enum ItemKind {
+  feed
+  medicine
+  packaging
+  other
+}
+
+/// Something kept in the stores. Its stock is worked out from its movements.
+model Item {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  kind      ItemKind
+  unit      String // "kg", "trays": whole numbers of it are counted
+  lowAt     Int?     @map("low_at") // warn at or below this
+  active    Boolean  @default(true)
+  demo      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  movements ItemMovement[]
+  lines     PurchaseLine[]
+
+  @@map("items")
+}
+
+enum ItemMovementType {
+  received
+  used
+  wasted
+  count
+}
+
+model ItemMovement {
+  id          String           @id // made on the phone
+  itemId      String           @map("item_id")
+  item        Item             @relation(fields: [itemId], references: [id], onDelete: Restrict)
+  type        ItemMovementType
+  quantity    Int? // + in, - out; empty for a count
+  counted     Int?
+  groupId     String?          @map("group_id") // used only
+  group       FlockGroup?      @relation(fields: [groupId], references: [id])
+  purchaseId  String?          @map("purchase_id")
+  purchase    Purchase?        @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  note        String?
+  demo        Boolean          @default(false)
+  happenedAt  DateTime         @map("happened_at")
+  enteredAt   DateTime         @default(now()) @map("entered_at")
+  enteredById String?          @map("entered_by_id")
+  enteredBy   Staff?           @relation("itemEntries", fields: [enteredById], references: [id])
+  voidedAt    DateTime?        @map("voided_at")
+  voidedById  String?          @map("voided_by_id")
+  voidedBy    Staff?           @relation("itemVoids", fields: [voidedById], references: [id])
+  voidReason  String?          @map("void_reason")
+
+  @@index([itemId, happenedAt])
+  @@map("item_movements")
+}
+
+enum PurchaseStatus {
+  ordered
+  received
+  cancelled
+}
+
+/// An order to a supplier, and the bill that comes with the goods. An expense pays it, once.
+model Purchase {
+  id          String         @id // made on the phone
+  number      Int            @unique
+  supplierId  String         @map("supplier_id")
+  supplier    Supplier       @relation(fields: [supplierId], references: [id])
+  status      PurchaseStatus @default(ordered)
+  total       Int // as ordered, then as billed
+  billNumber  String?        @map("bill_number")
+  note        String?
+  demo        Boolean        @default(false)
+  createdAt   DateTime       @default(now()) @map("created_at")
+  receivedAt  DateTime?      @map("received_at")
+  endReason   String?        @map("end_reason")
+  enteredById String?        @map("entered_by_id")
+  enteredBy   Staff?         @relation(fields: [enteredById], references: [id])
+
+  lines     PurchaseLine[]
+  movements ItemMovement[]
+  expenses  Expense[]
+
+  @@index([status])
+  @@map("purchases")
+}
+
+model PurchaseLine {
+  id         String   @id @default(cuid())
+  purchaseId String   @map("purchase_id")
+  purchase   Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  itemId     String   @map("item_id")
+  item       Item     @relation(fields: [itemId], references: [id])
+  quantity   Int
+  received   Int?
+  cost       Int // for the whole line, in shillings
+
+  @@unique([purchaseId, itemId])
+  @@map("purchase_lines")
+}
+
+// ── People at work ─────────────────────────────────────────────────────────────
+
+/// One person's working day.
+model Attendance {
+  id          String    @id @default(cuid())
+  staffId     String    @map("staff_id")
+  staff       Staff     @relation("attendance", fields: [staffId], references: [id])
+  day         DateTime  @db.Date
+  inAt        DateTime  @map("in_at")
+  outAt       DateTime? @map("out_at")
+  changedById String?   @map("changed_by_id") // corrected by the owner or manager
+  changedBy   Staff?    @relation("attendanceEdits", fields: [changedById], references: [id])
+  reason      String?
+
+  @@unique([staffId, day])
+  @@index([day])
+  @@map("attendance")
+}
+
+// ── Health ─────────────────────────────────────────────────────────────────────
+
+/// Birds of one age inside a group. Reminders by age need the hatch date.
+model FlockBatch {
+  id            String     @id @default(cuid())
+  groupId       String     @map("group_id")
+  group         FlockGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  name          String
+  hatchedOn     DateTime?  @map("hatched_on") @db.Date
+  hatchGuess    Boolean    @default(false) @map("hatch_guess")
+  arrivedOn     DateTime?  @map("arrived_on") @db.Date
+  source        String?
+  note          String?
+  remindersFrom DateTime?  @map("reminders_from") @db.Date // empty = off; what was due earlier is not chased
+  active        Boolean    @default(true)
+  createdAt     DateTime   @default(now()) @map("created_at")
+
+  treatments Treatment[]
+
+  @@index([groupId])
+  @@map("flock_batches")
+}
+
+enum ProductKind {
+  vaccine
+  medicine
+}
+
+enum GivingMethod {
+  drinking_water
+  eye_drop
+  injection
+  spray
+  wing_stab
+  feed
+  other
+}
+
+/// A vaccine or medicine the farm really buys, copied from its label. A draft until the owner approves it with the
+/// vet's name; any change makes it a draft again. Drafts remind nobody.
+model HealthProduct {
+  id             String        @id @default(cuid())
+  name           String        @unique
+  kind           ProductKind
+  description    String?
+  protects       String? // what it protects against or treats
+  method         GivingMethod?
+  dose           String?
+  storage        String?
+  precautions    String?
+  withdrawalDays Int?          @map("withdrawal_days") // days eggs can't be sold; empty = not known, which is not 0
+  source         String? // where all this comes from
+  photoId        String?       @map("photo_id")
+  photo          Photo?        @relation(fields: [photoId], references: [id], onDelete: Restrict)
+  active         Boolean       @default(true)
+  approvedAt     DateTime?     @map("approved_at")
+  approvedById   String?       @map("approved_by_id")
+  approvedBy     Staff?        @relation(fields: [approvedById], references: [id])
+  vetName        String?       @map("vet_name")
+  vetDate        DateTime?     @map("vet_date") @db.Date
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  rules      HealthRule[]
+  treatments Treatment[]
+
+  @@map("health_products")
+}
+
+/// When a product is due: once at an age, again and again, or both.
+model HealthRule {
+  id         String        @id @default(cuid())
+  productId  String        @map("product_id")
+  product    HealthProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+  ageDays    Int?          @map("age_days")
+  repeatDays Int?          @map("repeat_days")
+  note       String?
+  active     Boolean       @default(true)
+
+  treatments Treatment[]
+
+  @@index([productId])
+  @@map("health_rules")
+}
+
+/// A vaccine or medicine that was given. It copies the dose and withdrawal of that moment, so a later change to the
+/// library changes no history. Mistakes are voided, not deleted.
+model Treatment {
+  id             String        @id // made on the phone, so sending an entry twice saves it once
+  productId      String        @map("product_id")
+  product        HealthProduct @relation(fields: [productId], references: [id], onDelete: Restrict)
+  batchId        String        @map("batch_id")
+  batch          FlockBatch    @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  ruleId         String?       @map("rule_id")
+  rule           HealthRule?   @relation(fields: [ruleId], references: [id], onDelete: Restrict)
+  birds          Int
+  dose           String?
+  method         GivingMethod?
+  lotNumber      String?       @map("lot_number")
+  expiresOn      DateTime?     @map("expires_on") @db.Date
+  withdrawalDays Int?          @map("withdrawal_days") // empty = not known: eggs are held until the owner fills it in
+  eggsApart      Boolean       @default(false) @map("eggs_apart")
+  overrideReason String?       @map("override_reason") // given in spite of a warning
+  note           String?
+  photoId        String?       @map("photo_id")
+  photo          Photo?        @relation(fields: [photoId], references: [id], onDelete: Restrict)
+  happenedAt     DateTime      @map("happened_at")
+  enteredAt      DateTime      @default(now()) @map("entered_at")
+  enteredById    String        @map("entered_by_id")
+  enteredBy      Staff         @relation("treatmentEntries", fields: [enteredById], references: [id])
+  givenById      String?       @map("given_by_id")
+  givenBy        Staff?        @relation("treatmentsGiven", fields: [givenById], references: [id])
+  voidedAt       DateTime?     @map("voided_at")
+  voidedById     String?       @map("voided_by_id")
+  voidedBy       Staff?        @relation("treatmentVoids", fields: [voidedById], references: [id])
+  voidReason     String?       @map("void_reason")
+
+  heldEggs EggMovement[]
+
+  @@index([batchId, happenedAt])
+  @@index([productId])
+  @@map("treatments")
+}
+
+/// Small JPEGs, kept in the database so that its backup holds them too.
+model Photo {
+  id        String   @id @default(cuid())
+  data      Bytes
+  createdAt DateTime @default(now()) @map("created_at")
+
+  products   HealthProduct[]
+  treatments Treatment[]
+
+  @@map("photos")
 }
 
 // ── Settings ───────────────────────────────────────────────────────────────────
@@ -329,6 +789,9 @@ model BusinessDetails {
   phone     String?
   location  String?
   kraPin    String?  @map("kra_pin")
+  vetName   String?  @map("vet_name")
+  vetPhone  String?  @map("vet_phone")
+  till      String? // M-Pesa Till number customers pay to; empty = no orders online
   updatedAt DateTime @updatedAt @map("updated_at")
 
   @@map("business_details")

@@ -2,15 +2,17 @@ import type { EggMovement, Prisma } from '@prisma/client';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { eggValue, formatEggs, modeOn } from '@shared/eggs';
 import { placeName } from '@shared/places';
-import { collectionSchema, eggsOutSchema, giftAnswerSchema, storeCountSchema, voidEggsSchema } from '@shared/schemas';
+import { collectionSchema, eggsOutSchema, giftAnswerSchema, heldEggsSchema, storeCountSchema, voidEggsSchema } from '@shared/schemas';
 import { addDays, dayStart, farmDay } from '@shared/time';
+import { range } from '@server/lib/range';
 import { HttpError, read } from '@server/lib/http';
 import { ANY_STAFF, OWNER_MANAGER } from '@server/middleware/access';
 import { replay as replayFlock } from '@server/modules/flock/ledger';
 import { priceAt } from '@server/modules/settings/prices';
 import { audit } from '@server/services/audit';
 import prisma from '@server/services/prisma';
-import { changeStock, lockEggs, replay, stockBefore } from './ledger';
+import { holdsAt, isHeld } from '@server/modules/health/withdrawal';
+import { changeStock, heldEggs, lockEggs, replay, stockBefore } from './ledger';
 
 type ById = { Params: { id: string } };
 const anyStaff = { config: { access: ANY_STAFF } } as const;
@@ -20,24 +22,28 @@ const NAMES = { select: { name: true } } as const;
 const DETAILS = {
   enteredBy: NAMES, voidedBy: NAMES, approvedBy: NAMES,
   collection: { include: { group: NAMES, place: true, collectedBy: NAMES } },
+  sale: { select: { customerName: true, number: true } },
+  treatment: { select: { product: NAMES, batch: NAMES } },
 } satisfies Prisma.EggMovementInclude;
 type Detailed = Prisma.EggMovementGetPayload<{ include: typeof DETAILS }>;
 
 const ACTION: Record<EggMovement['type'], string> = {
-  collected: 'a collection', broken: 'eggs broken in the store', gift: 'eggs given free', home_use: 'eggs used at home', count: 'a store count',
+  collected: 'a collection', broken: 'eggs broken in the store', gift: 'eggs given free', home_use: 'eggs used at home', sold: 'eggs sold', returned: 'eggs that came back', count: 'a store count',
+  held: 'eggs held back', released: 'held eggs put back', thrown_away: 'held eggs thrown away',
 };
 
 /** One line as staff see it. The value of a gift is money, so workers don't get it. */
 function view(m: Detailed, req: FastifyRequest) {
   const c = m.collection;
   return {
-    id: m.id, type: m.type, eggs: m.eggs, counted: m.counted, reason: m.reason, note: m.note, demo: m.demo,
+    id: m.id, type: m.type, eggs: m.eggs, counted: m.counted, held: m.held, treatment: m.treatment && `${m.treatment.product.name}, ${m.treatment.batch.name}`, reason: m.reason, note: m.note, demo: m.demo,
     happenedAt: m.happenedAt, enteredAt: m.enteredAt, enteredBy: m.enteredBy?.name ?? 'Demo data',
     collection: c && { session: c.session, good: c.good, broken: c.broken, group: c.group?.name ?? null, place: c.place && placeName(c.place), collectedBy: c.collectedBy?.name ?? null },
     gift: m.type === 'gift' ? {
       recipient: m.recipient, approval: m.approval, approvedBy: m.approvedBy?.name ?? null, approvalNote: m.approvalNote,
       ...(req.staff.role !== 'worker' && { value: m.value }),
     } : null,
+    sale: m.sale,
     overrideReason: m.overrideReason,
     voided: m.voidedAt ? { at: m.voidedAt, by: m.voidedBy?.name, reason: m.voidReason } : null,
   };
@@ -70,7 +76,8 @@ export default async function eggRoutes(app: FastifyInstance) {
   /** What the first page and the forms need: stock now, today's collections, how eggs are counted. */
   app.get('/', anyStaff, async (req) => {
     const day = farmDay();
-    const [stock, today, counted, modes, groups, collectors, waiting] = await Promise.all([
+    const [held, holds, stock, today, counted, modes, groups, collectors, waiting] = await Promise.all([
+      heldEggs(prisma), holdsAt(prisma, new Date()),
       stockBefore(prisma),
       prisma.eggMovement.findMany({ where: { type: 'collected', voidedAt: null, happenedAt: { gte: dayStart(day) } }, include: DETAILS, orderBy: { happenedAt: 'asc' } }),
       prisma.eggMovement.findFirst({ where: { type: 'count', voidedAt: null }, orderBy: { happenedAt: 'desc' }, include: { enteredBy: NAMES } }),
@@ -81,7 +88,7 @@ export default async function eggRoutes(app: FastifyInstance) {
     ]);
     const layingBirds = groups.flatMap((g) => [...replayFlock(g.events).values()]).reduce((n, p) => n + (p.laying === 'laying' ? p.birds : 0), 0);
     return {
-      day, stock, modes, collectors, layingBirds,
+      day, stock, held, holds, modes, collectors, layingBirds,
       collections: today.map((m) => view(m, req)),
       lastCount: counted && { at: counted.happenedAt, by: counted.enteredBy?.name ?? 'Demo data' },
       giftsWaiting: waiting.map((m) => view(m, req)),
@@ -106,14 +113,51 @@ export default async function eggRoutes(app: FastifyInstance) {
     return {
       day, opening,
       collected: sum('collected'),
+      collectedHeld: steps.reduce((n, s) => n + (s.line.type === 'collected' ? s.line.held ?? 0 : 0), 0),
+      held: -sum('held'), released: sum('released'), thrownAway: -steps.reduce((n, s) => n + (s.line.type === 'thrown_away' ? s.line.held! : 0), 0),
       brokenAtCollection: steps.reduce((n, s) => n + (s.line.collection?.broken ?? 0), 0),
-      broken: -sum('broken'), gifts: -sum('gift'), homeUse: -sum('home_use'),
+      broken: -sum('broken'), gifts: -sum('gift'), homeUse: -sum('home_use'), sold: -sum('sold'), returned: sum('returned'),
       // The very first count is where the record starts, not a mistake somebody made.
       openingStock: differences.reduce((n, s) => n + (s.line.id === firstCount?.id ? s.difference! : 0), 0),
       difference: differences.reduce((n, s) => n + (s.line.id === firstCount?.id ? 0 : s.difference!), 0),
       closing: steps.at(-1)?.balance ?? opening,
       entries: all.map((m) => ({ ...view(m, req), balance: byId.get(m.id)?.balance ?? null, difference: byId.get(m.id)?.difference ?? null, isOpening: m.id === firstCount?.id })).reverse(),
     };
+  });
+
+  /** The record as a table: one row for each day. Every row adds up from its opening to its closing. */
+  app.get<{ Querystring: { from?: string; to?: string } }>('/table', anyStaff, async (req) => {
+    const today = farmDay();
+    const { from, to } = range(req.query, addDays(today, -29), today);
+    const [opening, lines] = await Promise.all([
+      stockBefore(prisma, dayStart(from)),
+      prisma.eggMovement.findMany({ where: { voidedAt: null, happenedAt: { gte: dayStart(from), lt: dayStart(addDays(to, 1)) } }, include: { collection: { select: { session: true, good: true, broken: true } } }, orderBy: [{ happenedAt: 'asc' }, { enteredAt: 'asc' }, { id: 'asc' }] }),
+    ]);
+    const byDay = new Map<string, ReturnType<typeof replay<(typeof lines)[number]>>>();
+    for (const step of replay(lines, opening)) {
+      const day = farmDay(step.line.happenedAt);
+      byDay.set(day, [...(byDay.get(day) ?? []), step]);
+    }
+    const days = [];
+    let stock = opening;
+    for (let day = from; day <= to; day = addDays(day, 1)) {
+      const row = { day, opening: stock, morning: 0, afternoon: 0, held: 0, broken: 0, sold: 0, given: 0, corrections: 0, closing: stock };
+      for (const { line, difference, balance } of byDay.get(day) ?? []) {
+        const n = line.eggs ?? 0;
+        if (line.type === 'collected') {
+          row[line.collection!.session] += line.collection!.good;
+          row.broken += line.collection!.broken;
+          row.held += line.held ?? 0;
+        } else if (line.type === 'broken') row.broken -= n;
+        else if (line.type === 'sold' || line.type === 'returned') row.sold -= n;
+        else if (line.type === 'gift' || line.type === 'home_use') row.given -= n;
+        else row.corrections += line.type === 'count' ? difference! : n;
+        row.closing = balance;
+      }
+      stock = row.closing;
+      days.push(row);
+    }
+    return { from, to, days };
   });
 
   app.post('/collections', anyStaff, async (req, res) => {
@@ -135,16 +179,36 @@ export default async function eggRoutes(app: FastifyInstance) {
       if (round.placeId && !place) throw new HttpError(422, 'That place was not found', 'placeId');
       if (!collector) throw new HttpError(422, 'That person was not found', 'collectedById');
 
+      const holds = await holdsAt(tx, happenedAt);
+      if (round.apart && !holds.some((h) => h.eggsApart)) throw new HttpError(422, 'No group\'s eggs are being kept apart at that time', 'apart');
+      const held = isHeld(holds, round);
       await tx.eggMovement.create({
-        data: { id, type: 'collected', eggs: round.good, happenedAt, note, enteredById: req.staff.id, collection: { create: { ...round, collectedById } } },
+        data: { id, type: 'collected', eggs: held ? 0 : round.good, ...(held && { held: round.good }), happenedAt, note, enteredById: req.staff.id, collection: { create: { ...round, collectedById } } },
       });
       await audit(tx, req, {
-        action: 'Recorded a collection', description: `${formatEggs(round.good)} in the ${round.session}${group ? `, ${group.name}` : ''}${round.broken ? `, ${round.broken} broken` : ''}`,
+        action: 'Recorded a collection', description: `${formatEggs(round.good)} in the ${round.session}${group ? `, ${group.name}` : ''}${round.broken ? `, ${round.broken} broken` : ''}${held ? '. Held: a medicine is wearing off' : ''}`,
         entity: 'egg_movements', entityId: id, after: { ...round, collectedById, happenedAt, note },
       });
       return false;
     });
-    return res.status(repeated ? 200 : 201).send({ id, stock: await stockBefore(prisma) });
+    const saved = await prisma.eggMovement.findUniqueOrThrow({ where: { id }, select: { held: true } });
+    return res.status(repeated ? 200 : 201).send({ id, held: saved.held !== null, stock: await stockBefore(prisma) });
+  });
+
+  /** Held eggs are thrown away. Only the owner can decide they are safe to sell after all. */
+  app.post('/held', managers, async (req, res) => {
+    const { id, action, eggs, reason, happenedAt } = read(heldEggsSchema, req.body);
+    if (action === 'released' && req.staff.role !== 'owner') throw new HttpError(403, 'Only the owner can release held eggs');
+    const repeated = await prisma.$transaction(async (tx) => {
+      await lockEggs(tx);
+      if (await alreadySaved(tx, req, id, { type: action, held: -eggs, reason, happenedAt })) return true;
+      const there = await heldEggs(tx);
+      if (eggs > there) throw new HttpError(409, `Only ${formatEggs(there)} are held`, 'eggs');
+      await tx.eggMovement.create({ data: { id, type: action, eggs: action === 'released' ? eggs : 0, held: -eggs, reason, happenedAt, enteredById: req.staff.id } });
+      await audit(tx, req, { action: action === 'released' ? 'Released held eggs for sale' : 'Threw away held eggs', description: `${formatEggs(eggs)}: ${reason}`, entity: 'egg_movements', entityId: id, after: { action, eggs, reason, happenedAt } });
+      return false;
+    });
+    return res.status(repeated ? 200 : 201).send({ id, held: await heldEggs(prisma) });
   });
 
   /** Eggs that leave the store without being sold. */
@@ -222,9 +286,12 @@ export default async function eggRoutes(app: FastifyInstance) {
       const found = await tx.eggMovement.findUnique({ where: { id }, include: { collection: true } });
       if (!found) throw new HttpError(404, 'That entry was not found');
       if (found.voidedAt) throw new HttpError(409, 'This entry was already cancelled');
+      if (found.saleId) throw new HttpError(409, 'These eggs belong to a sale. The owner cancels the sale instead.');
+      if (found.type === 'held' && req.staff.role !== 'owner') throw new HttpError(403, 'These eggs are held because of a medicine. Only the owner can put them back.');
       await changeStock(tx, found.happenedAt, allowed, () =>
         tx.eggMovement.update({ where: { id }, data: { voidedAt: new Date(), voidedById: req.staff.id, voidReason: reason, ...(override && { overrideReason: override }) } }));
-      await audit(tx, req, { action: `Cancelled ${ACTION[found.type]}`, description: `${formatEggs(Math.abs(found.eggs ?? found.counted!))}: ${reason}${override ? `. Below zero allowed: ${override}` : ''}`, entity: 'egg_movements', entityId: id, before: found });
+      if (found.held && (await heldEggs(tx)) < 0) throw new HttpError(409, 'Some of these eggs already left the held pile');
+      await audit(tx, req, { action: `Cancelled ${ACTION[found.type]}`, description: `${formatEggs(Math.abs(found.held ?? found.eggs ?? found.counted!))}: ${reason}${override ? `. Below zero allowed: ${override}` : ''}`, entity: 'egg_movements', entityId: id, before: found });
     });
     return { id };
   });

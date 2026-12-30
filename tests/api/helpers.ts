@@ -15,9 +15,9 @@ export type RouteInfo = { method: string; url: string };
 export const makeApp = () => buildApp(() => undefined);
 
 export async function emptyDatabase() {
-  const tables = ["collections", "egg_movements", "flock_events", "places", "flock_groups", "prices", "counting_modes", "customer_sessions", "customer_accounts", "customers", "password_resets", "staff_sessions", "staff", "audit_events"];
+  const tables = ["treatments", "health_rules", "health_products", "photos", "flock_batches", "payments", "expenses", "cash_closes", "item_movements", "purchase_lines", "purchases", "items", "suppliers", "attendance", "number_series", "sales", "collections", "egg_movements", "flock_events", "places", "flock_groups", "prices", "counting_modes", "customer_sessions", "customer_accounts", "customers", "password_resets", "staff_sessions", "staff", "audit_events"];
   await prisma.$executeRawUnsafe(`TRUNCATE ${tables.map((t) => `"${t}"`).join(", ")} CASCADE`);
-  await prisma.businessDetails.update({ where: { id: 1 }, data: { name: "Natnate Limited", phone: null, location: null, kraPin: null } });
+  await prisma.businessDetails.update({ where: { id: 1 }, data: { name: "Natnate Limited", phone: null, location: null, kraPin: null, till: null, vetName: null, vetPhone: null } });
   staffSessions.forget();
   customerSessions.forget();
 }
@@ -42,7 +42,7 @@ export function client(app: FastifyInstance): Client {
       const res = await app.inject({ method: method as "GET", url, payload: body, headers: self.cookie ? { cookie: self.cookie } : {} });
       const set = String(res.headers["set-cookie"] ?? "");
       if (set) self.cookie = set.split(";")[0];
-      return { status: res.statusCode, body: res.body ? res.json() : null, cookie: set };
+      return { status: res.statusCode, body: !res.body ? null : String(res.headers["content-type"]).includes("json") ? res.json() : res.rawPayload, cookie: set };
     },
   };
   return self;

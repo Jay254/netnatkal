@@ -22,6 +22,11 @@ export function replay<T extends Line>(lines: T[], opening = 0): Step<T>[] {
   });
 }
 
+/** Eggs a withdrawal period keeps from sale. They are never part of the stock. */
+export async function heldEggs(tx: Prisma.TransactionClient): Promise<number> {
+  return (await tx.eggMovement.aggregate({ where: { voidedAt: null }, _sum: { held: true } }))._sum.held ?? 0;
+}
+
 /** Whoever changes the stock, or relies on it, does so one at a time. */
 export const lockEggs = (tx: Prisma.TransactionClient) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('egg_stock'))`;
 

@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Bird, Egg, Pencil, Plus } from "lucide-react";
+import { Bird, Egg, Feather, Layers, Pencil, PencilLine, Plus } from "lucide-react";
 import { groupSchema, LAYING, newPlacesSchema } from "@shared/schemas";
 import { Choices, FormError, NumberField, Submit, TextField } from "@/components/form/Fields";
 import Sheet from "@/components/form/Sheet";
 import { Blank, Loaded } from "@/components/form/States";
+import { PageHeader, StatTile, StatTiles } from "@/components/page/Page";
 import { useStaff } from "@/context/session";
 import { useLoad } from "@/lib/useLoad";
 import { useSubmit } from "@/lib/useSubmit";
@@ -13,7 +14,7 @@ import { Demo, NotConfirmed } from "./Badges";
 import CageMap from "./CageMap";
 import GroupHistory from "./GroupHistory";
 import RecordEvent from "./RecordEvent";
-import { birds, cellsOf, count, LAYING_LABELS, type Cell, type FarmPlace, type Flock as FlockData, type Group } from "./flock-types";
+import { cellsOf, count, LAYING_LABELS, type Cell, type FarmPlace, type Flock as FlockData, type Group } from "./flock-types";
 
 type Open = { sheet: "record"; group?: Group; placeId?: string } | { sheet: "group"; group?: Group } | { sheet: "history"; group: Group } | { sheet: "place" };
 
@@ -26,12 +27,12 @@ function GroupForm({ group, onClose, onSaved }: { group?: Group; onClose: () => 
     if (await submit(groupSchema, { name, note }, (v) => (group ? farmApi.put(`/flock/groups/${group.id}`, v) : farmApi.post("/flock/groups", v)))) onSaved();
   };
   return (
-    <Sheet title={group ? "Edit group" : "Add a group"} onClose={onClose}>
+    <Sheet icon={Layers} title={group ? "Edit group" : "Add a group"} onClose={onClose}>
       <form className="f-form" onSubmit={save} noValidate>
-        <TextField label="Name" value={name} onChange={setName} placeholder="Group A" error={errorFor("name")} />
-        <TextField label="Note (optional)" value={note} onChange={setNote} error={errorFor("note")} />
+        <TextField required label="Name" value={name} onChange={setName} placeholder="e.g. Group A" error={errorFor("name")} />
+        <TextField label="Note (optional)" placeholder="e.g. Bought together in March" value={note} onChange={setNote} error={errorFor("note")} />
         <FormError>{otherError("name", "note")}</FormError>
-        <Submit busy={busy}>{group ? "Save" : "Add group"}</Submit>
+        <Submit busy={busy} about={name}>{group ? "Save" : "Add group"}</Submit>
       </form>
     </Sheet>
   );
@@ -49,18 +50,18 @@ function PlaceForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => v
     if (await submit(newPlacesSchema, values, (v) => farmApi.post("/flock/places", v))) onSaved();
   };
   return (
-    <Sheet title="Add a place for birds" onClose={onClose}>
+    <Sheet icon={Plus} title="Add a place for birds" about="Cages or a floor pen." onClose={onClose}>
       <form className="f-form" onSubmit={save} noValidate>
-        <Choices label="What kind?" value={kind} onChange={setKind} options={[{ value: "cage_row", label: "Cages", hint: "Rows one above the other" }, { value: "floor_pen", label: "Floor pen", hint: "Birds walk on the floor" }]} />
-        <TextField label="Name" value={house} onChange={setHouse} placeholder={kind === "cage_row" ? "Cage house 1" : "Back pen"} error={errorFor("house")} />
+        <Choices required label="What kind?" value={kind} onChange={setKind} options={[{ value: "cage_row", label: "Cages", hint: "Rows one above the other" }, { value: "floor_pen", label: "Floor pen", hint: "Birds walk on the floor" }]} />
+        <TextField required label="Name" value={house} onChange={setHouse} placeholder={kind === "cage_row" ? "e.g. Cage house 1" : "e.g. Back pen"} error={errorFor("house")} />
         {kind === "cage_row" && (
           <>
-            <Choices label="Do birds live on both sides?" value={sides} onChange={setSides} options={[{ value: "both", label: "Both sides" }, { value: "one", label: "One side" }]} />
-            <NumberField label="Rows on each side" hint="Row 1 is the top row." value={rows} onChange={setRows} min={1} error={errorFor("rows")} />
+            <Choices required label="Do birds live on both sides?" value={sides} onChange={setSides} options={[{ value: "both", label: "Both sides" }, { value: "one", label: "One side" }]} />
+            <NumberField required label="Rows on each side" hint="Row 1 is the top row." value={rows} onChange={setRows} min={1} error={errorFor("rows")} />
           </>
         )}
         <FormError>{otherError("house", "rows")}</FormError>
-        <Submit busy={busy}>Add</Submit>
+        <Submit busy={busy} about={house}>Add</Submit>
       </form>
     </Sheet>
   );
@@ -80,6 +81,7 @@ function GroupCard({ group, places, manages, flash, open }: { group: Group; plac
   return (
     <section className="fa-card" id={group.id} aria-label={group.name}>
       <header className="fa-card-head">
+        <span className="fa-icon status"><Bird size={22} aria-hidden="true" /></span>
         <h2>{group.name}</h2>
         {group.demo && <Demo />}
         {group.provisional && <NotConfirmed />}
@@ -131,6 +133,8 @@ function Places({ places, onAdd, onChanged }: { places: FarmPlace[]; onAdd: () =
   );
 }
 
+const sum = (groups: Group[], what: "birds" | "laying") => groups.reduce((n, g) => n + g[what], 0);
+
 /** Groups of birds, where they live, and what happened to them. */
 export default function Flock() {
   const { user } = useStaff();
@@ -153,16 +157,19 @@ export default function Flock() {
 
   return (
     <div className="fa">
+      <PageHeader title="Flock" subtitle="Your groups, where they live and what happened to them. Tap a row to record something there." actions={flock.data && flock.data.groups.length > 0 && (manages
+        ? <button type="button" className="f-btn f-btn-main" onClick={() => setOpen({ sheet: "group" })}><Plus size={19} aria-hidden="true" /> Add a group</button>
+        : <button type="button" className="f-btn f-btn-main" onClick={() => setOpen({ sheet: "record" })}><Feather size={19} aria-hidden="true" /> Record dead birds</button>)} />
       <Loaded state={flock}>
         {(data) => (
           <>
             {data.groups.length > 0 && (
-              <div className="fa-top">
-                <p className="fa-total"><b>{birds(data.groups.reduce((n, g) => n + g.birds, 0))}</b> on the farm</p>
-                {manages
-                  ? <button type="button" className="f-btn" onClick={() => setOpen({ sheet: "group" })}><Plus size={20} aria-hidden="true" /> Add a group</button>
-                  : <button type="button" className="f-btn f-btn-main" onClick={() => setOpen({ sheet: "record" })}>Record dead birds</button>}
-              </div>
+              <StatTiles cols={4}>
+                <StatTile label="Birds" icon={Bird} tone="teal" value={count(sum(data.groups, "birds"))} hint="On the farm" />
+                <StatTile label="Laying" icon={Egg} tone="gold" value={count(sum(data.groups, "laying"))} hint={`${count(sum(data.groups, "birds") - sum(data.groups, "laying"))} not laying`} />
+                <StatTile label="Groups" icon={Layers} tone="green" value={data.groups.length} hint={`${data.places.filter((p) => p.active).length} places in use`} />
+                <StatTile label="To confirm" icon={PencilLine} tone="navy" value={data.groups.filter((g) => g.provisional).length} hint="Groups nobody has counted" />
+              </StatTiles>
             )}
             {data.groups.length === 0 && (
               <Blank icon={Bird} title="No birds yet" action={manages && <button type="button" className="f-btn f-btn-main" onClick={() => setOpen({ sheet: "group" })}>Add the first group</button>}>

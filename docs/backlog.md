@@ -1,13 +1,13 @@
 # Backlog
 
-The owner's full table list (feed, buying, staff pay, accounts) is mapped in [entities.md](entities.md). Its slices 10-14 wait for approval.
+The owner's full table list is mapped in [entities.md](entities.md). What is built of it is at the top of [plan.md](plan.md).
 
 Ideas that are not being built yet. Add here instead of building unasked.
 
 ## Version 2, one at a time
 - Group performance: lay rate, breakage, deaths and feed per group, on one timeline with health events
-- Feed: purchases, bags used, stock left, days remaining, cost per crate
-- Alerts: drop in lay rate, unusual deaths, low feed, missing entry
+- Feed cost per tray (feed bought, used, left and days remaining are built)
+- Alerts: drop in lay rate, unusual deaths, missing entry (low supplies are built)
 - Vet visits and treatment courses over several days
 
 ## Only if the owner asks
@@ -20,6 +20,7 @@ Ideas that are not being built yet. Add here instead of building unasked.
 - Cracked eggs at a lower price, or grading by size
 
 ## Noticed along the way
-- Workers' "record feed" is in the roles table, but feed is a version 2 feature
-- Slice 3: let staff give a customer a new PIN (until then a forgotten PIN can't be reset)
+- From SmartPOS but not mirrored: SMS campaigns (needs a provider), the backup and restore page (backups belong on the server, slice 3b), fingerprint readers
+- Medicine batches with expiry dates in the stores
 - Before going live: have the customer privacy notice checked against the Data Protection Act
+- Health: take the medicine used off the stores when it is given; list the buyers of eggs that left before a late treatment was entered; reminders by SMS

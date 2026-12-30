@@ -23,7 +23,7 @@ function describe(e: HistoryEvent): string {
 export default function GroupHistory({ group, canCancel, onClose, onChanged }: { group: Group; canCancel: boolean; onClose: () => void; onChanged: () => void }) {
   const history = useLoad<{ events: HistoryEvent[] }>(farmApi, `/flock/groups/${group.id}/history`);
   return (
-    <Sheet title={`${group.name}: history`} onClose={onClose}>
+    <Sheet icon={History} title={`${group.name}: history`} onClose={onClose}>
       <Loaded state={history}>
         {({ events }) => events.length === 0 ? <Blank icon={History} title="Nothing recorded yet" /> : (
           <ol className="fa-history">

@@ -30,7 +30,7 @@ function AppShell({ children }: { children: ReactNode }) {
     <div className="app">
       <Sidebar collapsed={collapsed} onToggleCollapse={() => setCollapsed((c) => !c)} onSignOut={signOut} />
       <div className="main">
-        <TopBar />
+        <TopBar onSignOut={() => void signOut()} />
         <main className="page-body">{children}</main>
       </div>
     </div>

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { CheckCircle2, Scale } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, Scale } from "lucide-react";
 import { storeCountSchema } from "@shared/schemas";
 import { formatEggs } from "@shared/eggs";
 import EggsField, { eggsTyped, NO_EGGS } from "@/components/form/EggsField";
@@ -35,16 +35,17 @@ export default function CountStore({ eggs, onClose, onSaved }: { eggs: EggsNow; 
   };
 
   return (
-    <Sheet title="Count the store" onClose={onClose}>
+    <Sheet icon={ClipboardCheck} title="Count the store" about="Count first, then compare with the record." onClose={onClose}>
       <form className="f-form" onSubmit={save} noValidate>
         {first && <p className="fa-lead">This first count is where your egg record starts. Count every good egg in the store.</p>}
-        <EggsField label="Good eggs in the store" value={counted} onChange={(v) => { setCounted(v); setCompare(false); }} error={errorFor("counted")} />
+        {eggs.held > 0 && <p className="fa-notice"><AlertTriangle size={20} aria-hidden="true" /> <span>Don&apos;t count the {formatEggs(eggs.held)} that are held because of a medicine.</span></p>}
+        <EggsField required label="Good eggs in the store" value={counted} onChange={(v) => { setCounted(v); setCompare(false); }} error={errorFor("counted")} />
         {compare && difference === 0 && <p className="fa-notice good" ref={reveal}><CheckCircle2 size={20} aria-hidden="true" /> <span>This matches the record.</span></p>}
         {compare && difference !== null && difference !== 0 && (
           <p className="fa-notice" ref={reveal}><Scale size={20} aria-hidden="true" /> <span>The record says {formatEggs(eggs.stock)}. You counted <b>{formatEggs(Math.abs(difference))} {difference > 0 ? "more" : "fewer"}</b>.</span></p>
         )}
         {(errorFor("note") || (compare && difference !== 0)) && (
-          <TextField label="What do you think happened?" value={note} onChange={setNote} maxLength={300} error={errorFor("note")} />
+          <TextField required label="What do you think happened?" placeholder="e.g. A tray was not written down" value={note} onChange={setNote} maxLength={300} error={errorFor("note")} />
         )}
         <WhenField when={when} error={errorFor("happenedAt")} />
         <FormError>{otherError("counted", "note", "happenedAt")}</FormError>

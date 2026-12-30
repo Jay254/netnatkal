@@ -27,8 +27,8 @@ export default function PasswordForm({ currentLabel = "Current password" }: { cu
   return (
     <form className="f-form" onSubmit={save} noValidate>
       <input type="hidden" autoComplete="username" value={user?.email ?? user?.phone ?? ""} readOnly />
-      <TextField label={currentLabel} type={type} autoComplete="current-password" autoCapitalize="none" value={current} onChange={setCurrent} error={errorFor("current")} />
-      <TextField label="New password" type={type} autoComplete="new-password" autoCapitalize="none" value={next} onChange={setNext} hint={`At least ${MIN_PASSWORD} characters.`} error={errorFor("next")} />
+      <TextField required label={currentLabel} type={type} autoComplete="current-password" autoCapitalize="none" value={current} onChange={setCurrent} error={errorFor("current")} />
+      <TextField required label="New password" type={type} autoComplete="new-password" autoCapitalize="none" value={next} onChange={setNext} hint={`At least ${MIN_PASSWORD} characters.`} error={errorFor("next")} />
       <Tick label="Show passwords" checked={show} onChange={setShow} />
       <FormError>{otherError("current", "next")}</FormError>
       <Submit busy={busy}>Change password</Submit>
