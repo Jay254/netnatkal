@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { cashHoldUntil } from "@shared/sales";
 import { addDays, farmDay } from "@shared/time";
 import { customerClient, emptyDatabase, makeApp, prisma, staffClient, uuid, type Client } from "./helpers";
 
@@ -28,7 +29,7 @@ const stock = async () => (await worker.send("GET", "/api/farm/eggs")).body.stoc
 const saleOf = async (id: string) => (await owner.send("GET", `/api/farm/sales/${id}`)).body.sale;
 const counter = async () => (await manager.send("GET", "/api/farm/sales/counter")).body;
 const openShop = () => owner.send("PUT", "/api/farm/settings/business", { name: "Netnat & Kal Limited", till: "123456" });
-const order = (c: Client, trays: number, id = uuid()) => c.send("POST", "/api/shop/orders", { id, trays });
+const order = (c: Client, trays: number, payBy = "mpesa") => c.send("POST", "/api/shop/orders", { id: uuid(), trays, payBy });
 
 describe("selling at the counter", () => {
   it("takes trays and loose eggs at the price of the moment, and numbers sales without gaps", async () => {
@@ -120,11 +121,12 @@ describe("cancelling a sale", () => {
 });
 
 describe("ordering online", () => {
-  it("needs a Till, says only roughly what is there, and never lets a customer see another's order", async () => {
+  it("takes M-Pesa only with a Till, says only roughly what is there, and never lets a customer see another's order", async () => {
     const asha = await customerClient(app), ben = await customerClient(app, "Ben");
-    expect((await order(asha, 1)).status).toBe(409);
+    expect((await asha.send("GET", "/api/shop/offer")).body).toMatchObject({ canOrder: true, payBy: ["cash"] });
+    expect((await order(asha, 1)).body.field).toBe("payBy");
     await openShop();
-    expect((await asha.send("GET", "/api/shop/offer")).body).toMatchObject({ canOrder: true, availability: "available" });
+    expect((await asha.send("GET", "/api/shop/offer")).body).toMatchObject({ canOrder: true, payBy: ["mpesa", "cash"], availability: "available" });
     expect((await order(asha, 11)).body.field).toBe("trays");
     const { body } = await order(asha, 7);
     expect((await ben.send("GET", "/api/shop/offer")).body.availability).toBe("limited");
@@ -168,6 +170,32 @@ describe("ordering online", () => {
     const [payment] = (await owner.send("GET", "/api/farm/sales")).body.toCheck;
     expect((await owner.send("POST", `/api/farm/sales/payments/${payment.id}/verify`)).status).toBe(200);
     expect((await owner.send("GET", "/api/farm/sales")).body.toCheck).toEqual([]);
+  });
+});
+
+describe("ordering online, paying cash at the farm", () => {
+  it("works before there is a Till, keeps the eggs to the end of tomorrow, and staff take the cash", async () => {
+    const asha = await customerClient(app);
+    const { body } = await order(asha, 2, "cash");
+    const mine = (await asha.send("GET", `/api/shop/orders/${body.id}`)).body.order;
+    expect(mine).toMatchObject({ status: "awaiting_payment", payBy: "cash", total: 840 });
+    expect(mine.reservedUntil).toBe(cashHoldUntil().toISOString());
+    expect((await counter()).free).toBe(240);
+    expect((await asha.send("POST", `/api/shop/orders/${body.id}/claim`, { code: code(1) })).status).toBe(409);
+    expect((await order(asha, 1, "cash")).status).toBe(409); // one unpaid order at a time
+    expect((await manager.send("GET", "/api/farm/orders")).body.orders[0]).toMatchObject({ payBy: "cash", status: "awaiting_payment" });
+    expect((await worker.send("POST", `/api/farm/orders/${body.id}/hand-over`)).status).toBe(409);
+    expect((await manager.send("POST", `/api/farm/orders/${body.id}/pay`, { payments: cash(840) })).status).toBe(200);
+    expect((await worker.send("POST", `/api/farm/orders/${body.id}/hand-over`)).status).toBe(200);
+    expect((await asha.send("GET", `/api/shop/orders/${body.id}`)).body.order).toMatchObject({ status: "collected", total: 840 });
+  });
+  it("lets the eggs go when nobody came", async () => {
+    const asha = await customerClient(app);
+    const { body } = await order(asha, 10, "cash");
+    expect((await counter()).free).toBe(0);
+    await prisma.sale.update({ where: { id: body.id }, data: { reservedUntil: new Date(Date.now() - 1000) } });
+    expect((await counter()).free).toBe(300);
+    expect((await asha.send("GET", `/api/shop/orders/${body.id}`)).body.order.status).toBe("expired");
   });
 });
 

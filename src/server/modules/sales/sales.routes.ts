@@ -151,7 +151,7 @@ export async function orderRoutes(app: FastifyInstance) {
       prisma.sale.findMany({ where: { collectedAt: { gte: dayStart(farmDay()) }, status: 'collected' }, include: SALE_DETAILS, orderBy: { collectedAt: 'desc' }, take: 20 }),
     ]);
     const forWorker = (s: (typeof open)[number]) => ({
-      id: s.id, number: s.number, channel: s.channel, status: shownStatus(s, now), customerName: s.customerName, eggs: s.eggs, note: s.note, demo: s.demo,
+      id: s.id, number: s.number, channel: s.channel, status: shownStatus(s, now), payBy: s.payBy, customerName: s.customerName, eggs: s.eggs, note: s.note, demo: s.demo,
       enteredAt: s.enteredAt, paidAt: s.paidAt, readyAt: s.readyAt, collectedAt: s.collectedAt, handedOverBy: s.handedOverBy?.name ?? null,
     });
     const worker = req.staff.role === 'worker';

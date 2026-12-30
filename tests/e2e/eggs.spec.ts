@@ -176,6 +176,7 @@ test("a customer orders and pays; staff check, pack and hand over", async ({ pag
   await page.getByLabel("Your 6-number PIN").fill(DEMO_PIN);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("button", { name: "How many trays?: 1 more" }).click();
+  await page.getByRole("radio", { name: "M-Pesa now" }).check();
   await page.getByRole("button", { name: "Order and pay" }).click();
   await expect(page.getByRole("heading", { name: "Waiting for your payment" })).toBeVisible();
   await expect(page.locator(".sh-till")).toContainText("123456");

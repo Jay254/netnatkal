@@ -1,5 +1,11 @@
-/** How long an unpaid online order keeps its eggs. */
+import { addDays, dayStart, farmDay, formatDay } from "./time";
+
+/** How long an unpaid online order keeps its eggs while the customer pays by M-Pesa. */
 export const HOLD_MINUTES = 15;
+/** An order paid in cash at the farm keeps its eggs until the end of the next day: order today, collect today or tomorrow. */
+export const cashHoldUntil = (now = new Date()) => dayStart(addDays(farmDay(now), 2));
+/** The last day a cash order is kept, as people read it: its hold ends at midnight after that day. */
+export const lastHeldDay = (until: string | Date) => formatDay(new Date(+new Date(until) - 1));
 /** Fewer free trays than this shows as "Limited" to customers, who never see the number. */
 export const LIMITED_BELOW = 5;
 

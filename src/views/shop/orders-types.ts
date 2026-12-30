@@ -2,7 +2,7 @@ import type { ShownStatus } from "@shared/sales";
 import { spokenPhone } from "./phone";
 
 export type ShopOrder = {
-  id: string; ref: string; invoice: string | null; status: ShownStatus; eggs: number; perCrate: number; perLooseEgg: number; discount: number; total: number;
+  id: string; ref: string; invoice: string | null; status: ShownStatus; payBy: "mpesa" | "cash"; eggs: number; perCrate: number; perLooseEgg: number; discount: number; total: number;
   orderedAt: string; reservedUntil: string | null; claimedCode: string | null; paidAt: string | null; collectedAt: string | null; payments: { method: "cash" | "mpesa"; amount: number; code: string | null }[];
 };
 export type ShopBusiness = { name: string; phone: string | null; location: string | null; till: string | null };

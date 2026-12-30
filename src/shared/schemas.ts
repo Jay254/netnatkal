@@ -164,7 +164,7 @@ export const saleSchema = z.object({
 }).refine((v) => v.discount === 0 || v.discountReason, { error: "Say why there is a discount", path: ["discountReason"] });
 export const payOrderSchema = z.object({ payments, override: optionalText(300) });
 export const voidSaleSchema = z.object({ reason: required("Say why", 300), eggsBack: z.boolean({ error: "Did the eggs come back?" }) });
-export const orderSchema = z.object({ id: clientId, trays: whole("how many trays", 1, 100) });
+export const orderSchema = z.object({ id: clientId, trays: whole("how many trays", 1, 100), payBy: z.enum(["mpesa", "cash"], { error: "Choose how you will pay" }) });
 export const claimSchema = z.object({ code: mpesaCode });
 
 export const CUSTOMER_TYPES = ["individual", "shop", "hotel", "reseller"] as const;

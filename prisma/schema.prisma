@@ -343,39 +343,40 @@ enum SaleStatus {
 /// One sale, at the counter or ordered online. It keeps the price it used. Eggs leave the store when handed over;
 /// money counts when it is paid in full. No sale is ever owed.
 model Sale {
-  id             String      @id // made on the phone, so sending it twice saves it once
-  number         Int?        @unique // the invoice number, given when it is paid
+  id             String        @id // made on the phone, so sending it twice saves it once
+  number         Int?          @unique // the invoice number, given when it is paid
   channel        SaleChannel
   status         SaleStatus
-  customerId     String?     @map("customer_id")
-  customer       Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  customerName   String      @map("customer_name") // as it was then
-  customerPhone  String?     @map("customer_phone")
+  customerId     String?       @map("customer_id")
+  customer       Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  customerName   String        @map("customer_name") // as it was then
+  customerPhone  String?       @map("customer_phone")
   eggs           Int
-  perCrate       Int         @map("per_crate")
-  perLooseEgg    Int         @map("per_loose_egg")
-  discount       Int         @default(0)
-  discountReason String?     @map("discount_reason")
+  perCrate       Int           @map("per_crate")
+  perLooseEgg    Int           @map("per_loose_egg")
+  discount       Int           @default(0)
+  discountReason String?       @map("discount_reason")
   total          Int
   note           String?
-  overrideReason String?     @map("override_reason") // the owner sold more than was free
-  reservedUntil  DateTime?   @map("reserved_until")
-  claimedCode    String?     @map("claimed_code") // the M-Pesa code the customer typed in; not yet a payment
-  claimedAt      DateTime?   @map("claimed_at")
-  demo           Boolean     @default(false)
-  happenedAt     DateTime    @map("happened_at")
-  enteredAt      DateTime    @default(now()) @map("entered_at")
-  enteredById    String?     @map("entered_by_id")
-  enteredBy      Staff?      @relation("saleEntries", fields: [enteredById], references: [id])
-  paidAt         DateTime?   @map("paid_at")
-  readyAt        DateTime?   @map("ready_at")
-  collectedAt    DateTime?   @map("collected_at")
-  handedOverById String?     @map("handed_over_by_id")
-  handedOverBy   Staff?      @relation("saleHandovers", fields: [handedOverById], references: [id])
-  endedAt        DateTime?   @map("ended_at") // cancelled or voided
-  endReason      String?     @map("end_reason")
-  endedById      String?     @map("ended_by_id")
-  endedBy        Staff?      @relation("saleVoids", fields: [endedById], references: [id])
+  overrideReason String?       @map("override_reason") // the owner sold more than was free
+  payBy          PaymentMethod @default(mpesa) @map("pay_by") // how an online order will be paid: M-Pesa to the Till, or cash when collected
+  reservedUntil  DateTime?     @map("reserved_until")
+  claimedCode    String?       @map("claimed_code") // the M-Pesa code the customer typed in; not yet a payment
+  claimedAt      DateTime?     @map("claimed_at")
+  demo           Boolean       @default(false)
+  happenedAt     DateTime      @map("happened_at")
+  enteredAt      DateTime      @default(now()) @map("entered_at")
+  enteredById    String?       @map("entered_by_id")
+  enteredBy      Staff?        @relation("saleEntries", fields: [enteredById], references: [id])
+  paidAt         DateTime?     @map("paid_at")
+  readyAt        DateTime?     @map("ready_at")
+  collectedAt    DateTime?     @map("collected_at")
+  handedOverById String?       @map("handed_over_by_id")
+  handedOverBy   Staff?        @relation("saleHandovers", fields: [handedOverById], references: [id])
+  endedAt        DateTime?     @map("ended_at") // cancelled or voided
+  endReason      String?       @map("end_reason")
+  endedById      String?       @map("ended_by_id")
+  endedBy        Staff?        @relation("saleVoids", fields: [endedById], references: [id])
 
   payments  Payment[]
   movements EggMovement[]
