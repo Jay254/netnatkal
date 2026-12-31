@@ -96,16 +96,14 @@ const config = {
         yellow: amber,
 
         brand: { DEFAULT: "#1F5A3A", dark: "#174730", deep: "#103524", light: "#E6F0EA", bright: "#2F8557", yolk: "#F5B82E", comb: "#D2402B" },
-        page: "#F4F7F5",
-        // Customer side (DESIGN.md): the cream page, its warm text and lines
-        cream: "#FFF6DF",
-        shop: { ink: "#2A1F0A", brown: "#6B4300", line: "#EBD9A6", field: "#9A8557" },
-        // The first page: near-black bands, the off-white behind the top photo, and a pale red
+        // The page behind everything, on both sides. The same as --bg in design.css
+        sky: "#E8F4FD",
+        // Customer side (DESIGN.md): text and lines on its cards
+        shop: { ink: "#0A1F44", soft: "#525E58", line: "#D3DAD6", field: "#8A8A8A" },
+        // The first page: near-black bands and a pale red
         coal: { DEFAULT: "#1A1A1A", soft: "#242424", panel: "#1C1C1C", deep: "#161618" },
-        snow: "#FAFAFA",
         // The sign-in page
         navy: "#0A1F44",
-        sky: "#E8F4FD",
         blush: "#FDF1F1",
         ink: { DEFAULT: "#15211B", 2: "#3D4A44" },
 
@@ -113,7 +111,7 @@ const config = {
         border: "#E3E8E5",
         input: "#D3DAD6",
         ring: "#1F5A3A",
-        background: "#F4F7F5",
+        background: "#E8F4FD",
         foreground: "#15211B",
         primary: { DEFAULT: "#1F5A3A", foreground: "#FFFFFF" },
         secondary: { DEFAULT: "#F1F5F3", foreground: "#15211B" },
@@ -131,7 +129,6 @@ const config = {
       boxShadow: {
         // Customer side: barely there, as if the card lay on the page
         card: "0 0 .5px rgba(0,0,0,.14), 0 1px 1px rgba(0,0,0,.24)",
-        nav: "0 1px 3px rgba(0,0,0,.1), 0 2px 2px rgba(0,0,0,.06), 0 0 2px rgba(0,0,0,.07)",
       },
       borderRadius: {
         lg: "10px",

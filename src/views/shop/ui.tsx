@@ -9,7 +9,7 @@ export function ShopCard({ children, className = "", label }: { children: ReactN
 
 export const Title = ({ children }: { children: ReactNode }) => <h1 className="font-display text-[26px] font-semibold leading-tight tracking-[-.01em] text-brand">{children}</h1>;
 export const Heading = ({ children }: { children: ReactNode }) => <h2 className="font-display text-xl font-semibold leading-snug tracking-[-.01em]">{children}</h2>;
-export const Soft = ({ children }: { children: ReactNode }) => <p className="leading-normal text-shop-brown">{children}</p>;
+export const Soft = ({ children }: { children: ReactNode }) => <p className="leading-normal text-shop-soft">{children}</p>;
 
 /** How many eggs, and what they cost together. */
 export function OrderTotal({ eggs, total, className = "", live }: { eggs: string; total: number; className?: string; live?: boolean }) {
@@ -21,5 +21,5 @@ export function OrderTotal({ eggs, total, className = "", live }: { eggs: string
 }
 
 export const FarmPlace = ({ location }: { location: string }) => (
-  <p className="flex items-start gap-2 border-t border-shop-line pt-4 leading-snug text-shop-brown"><MapPin size={20} aria-hidden="true" className="shrink-0" /> {location}</p>
+  <p className="flex items-start gap-2 border-t border-shop-line pt-4 leading-snug text-shop-soft"><MapPin size={20} aria-hidden="true" className="shrink-0" /> {location}</p>
 );

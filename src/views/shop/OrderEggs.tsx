@@ -16,7 +16,7 @@ export default function OrderEggs() {
   const mpesa = payBy.includes("mpesa");
   return (
     <>
-      <div className="bg-snow px-3 pb-12 sm:px-5 lg:pb-[72px]">
+      <div className="px-3 pb-12 sm:px-5 lg:pb-[72px]">
         <section aria-label="Welcome" className="relative mx-auto flex min-h-[calc(100svh-150px)] max-w-[1720px] items-end overflow-hidden rounded-[28px] bg-coal text-white [--focus:#fff] lg:h-[max(600px,min(849px,calc(100svh-116px)))] lg:min-h-0">
           <Photo first name="hen-barn" sizes="100vw" className="max-lg:object-[88%_50%]" />
           <div aria-hidden="true" className="absolute inset-0 bg-black/35" />
@@ -31,7 +31,7 @@ export default function OrderEggs() {
         </section>
       </div>
 
-      <section aria-labelledby="why" className="bg-white py-16 lg:pb-20 lg:pt-[86px]">
+      <section aria-labelledby="why" className="py-16 lg:pb-20 lg:pt-[86px]">
         <div className={BAND}>
           <div className="mx-auto grid max-w-[700px] justify-items-center text-center">
             <Eyebrow>Why buy from us</Eyebrow>
@@ -78,7 +78,7 @@ export default function OrderEggs() {
 
       <Questions mpesa={mpesa} minutes={HOLD_MINUTES} />
 
-      <section id="order" aria-labelledby="order-title" className="bg-snow py-12 lg:py-24">
+      <section id="order" aria-labelledby="order-title" className="py-12 lg:py-24">
         <div className={`${BAND} grid gap-8 lg:grid-cols-2 lg:gap-[72px] xl:gap-24`}>
           <div className="relative h-[280px] overflow-hidden rounded-[28px] sm:h-[400px] lg:h-auto lg:min-h-[620px]"><Photo name="full-tray" alt="A full tray of eggs" sizes="(min-width: 1024px) 50vw, 100vw" /></div>
           <div className="grid content-center gap-5 lg:max-w-[540px] lg:py-6">

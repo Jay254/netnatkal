@@ -75,9 +75,9 @@ function PayNow({ order, business, onChanged }: { order: ShopOrder; business: Sh
   return (
     <>
       <TimeLeft until={order.reservedUntil!} onEnd={onChanged} />
-      <div data-testid="till" className="grid gap-3.5 rounded-xl bg-cream p-[18px] leading-snug">
+      <div data-testid="till" className="grid gap-3.5 rounded-xl bg-sky p-[18px] leading-snug">
         <p>In M-Pesa choose <b>Lipa na M-Pesa</b>, then <b>Buy Goods and Services</b>.</p>
-        <dl className="grid grid-cols-2 gap-3 [&_dd]:font-display [&_dd]:text-2xl [&_dd]:font-semibold [&_dt]:text-[15px] [&_dt]:text-shop-brown"><div><dt>Till number</dt><dd>{business.till ?? "Call us"}</dd></div><div><dt>Amount</dt><dd>KES {order.total.toLocaleString("en-KE")}</dd></div></dl>
+        <dl className="grid grid-cols-2 gap-3 [&_dd]:font-display [&_dd]:text-2xl [&_dd]:font-semibold [&_dt]:text-[15px] [&_dt]:text-shop-soft"><div><dt>Till number</dt><dd>{business.till ?? "Call us"}</dd></div><div><dt>Amount</dt><dd>KES {order.total.toLocaleString("en-KE")}</dd></div></dl>
       </div>
       <form className="f-form" onSubmit={save} noValidate>
         <TextField required label="M-Pesa code" hint="After paying, copy it from the M-Pesa message. We never ask for your PIN." placeholder="TLT4XK81QP" autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={14} value={code} onChange={setCode} error={errorFor("code")} />
