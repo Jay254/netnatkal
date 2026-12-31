@@ -58,7 +58,7 @@ export function Head({ about, fresh, children }: { about: string; fresh: ReturnT
       <div>
         <p className="db-eyebrow">{new Date().toLocaleDateString("en-KE", { timeZone: "Africa/Nairobi", weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
         <h1 className="db-title">{greeting()}, {user!.name.split(" ")[0]}</h1>
-        <div className="db-sub">{about} <button type="button" className="db-fresh" onClick={fresh.refresh} title="Load it again">Updated {timeOf(new Date(fresh.at).toISOString())}</button></div>
+        <div className="db-sub">{about} <button type="button" className="db-fresh" onClick={fresh.refresh} title="Load it again">Updated: {timeOf(new Date(fresh.at).toISOString())}</button></div>
       </div>
       <div className="db-actions">{children}</div>
     </header>
@@ -92,8 +92,8 @@ export function StoreStat({ eggs }: { eggs: Loading<EggsNow> }) {
     <Stat
       label="Eggs in the store" icon={Egg} tone="gold" to="/farm/eggs" link="View eggs" {...(e ? traysOf(e.stock) : { value: "-" })}
       meta={!e ? eggs.error || "\u00a0" : <>
-        <span>{e.lastCount ? `Counted ${dayLabel(farmDay(new Date(e.lastCount.at)))} by ${e.lastCount.by}` : "Not counted yet, so this may be wrong"}</span>
-        {e.held > 0 && <span>{formatEggs(e.held)} more held back</span>}
+        {e.lastCount ? <span>Last count: {dayLabel(farmDay(new Date(e.lastCount.at)))} · {e.lastCount.by}</span> : <><span>Last count: none</span><span>Figure: estimate</span></>}
+        {e.held > 0 && <span>Held back: {formatEggs(e.held)}</span>}
       </>}
     />
   );
@@ -119,10 +119,10 @@ const SPANS = ["7", "14", "30"] as const;
 type Span = (typeof SPANS)[number];
 export type Total = { label: string; icon: LucideIcon; value: string };
 
-/** A chart of the last 30 days or fewer, its legend, and a line of totals below. */
+/** A chart of the last 30 days or fewer, its legend, and (when `totals` is given) a line of totals below. */
 export function Trend<Row extends { day: string }>({ title, sub, state, lines, totals, format, unit }: {
-  title: string; sub: string; state: { data: { days: Row[] } | null; error: string; reload: () => Promise<void> };
-  lines: { name: string; color: string; value: (r: Row) => number }[]; totals: (sum: (value: (r: Row) => number) => number) => Total[]; format: (n: number) => string; unit?: number;
+  title: string; sub?: string; state: { data: { days: Row[] } | null; error: string; reload: () => Promise<void> };
+  lines: { name: string; color: string; value: (r: Row) => number }[]; totals?: (sum: (value: (r: Row) => number) => number) => Total[]; format: (n: number) => string; unit?: number;
 }) {
   const [span, setSpan] = useState<Span>("14");
   return (
@@ -134,9 +134,9 @@ export function Trend<Row extends { day: string }>({ title, sub, state, lines, t
           const drawn: Line[] = lines.map((l) => ({ name: l.name, color: l.color, values: shown.map(l.value) }));
           return (
             <>
-              <div className="db-legend">{lines.map((l) => <span key={l.name}><i style={{ background: l.color }} />{l.name} · {format(sum(l.value))}</span>)}</div>
+              <div className="db-legend">{lines.map((l) => <span key={l.name}><i style={{ background: l.color }} />{l.name}: {format(sum(l.value))}</span>)}</div>
               <LineChart label={title} days={shown.map((r) => ({ short: dayLabel(r.day), long: dayLabel(r.day, { weekday: "short", day: "numeric", month: "long" }) }))} lines={drawn} format={format} unit={unit} />
-              <div className="db-kpis">{totals(sum).map(({ label, icon: Icon, value }) => <p key={label}><span><Icon size={14} aria-hidden="true" /> {label}</span><b>{together(value)}</b></p>)}</div>
+              {totals && <div className="db-kpis">{totals(sum).map(({ label, icon: Icon, value }) => <p key={label}><span><Icon size={14} aria-hidden="true" /> {label}</span><b>{together(value)}</b></p>)}</div>}
             </>
           );
         }}
@@ -152,7 +152,7 @@ export const Open = ({ to, children }: { to: string; children: string }) => <Lin
 
 /** Today's eggs, when they should have been entered by now. */
 export function missingTasks(eggs: EggsNow | null, open: (form: "collect") => void) {
-  return [eggs && farmHour() >= 16 && !eggs.collections.length && <Task key="eggs" icon={Egg} tone="gold" title="Today's eggs not recorded" text="If they were collected, enter them now."><button type="button" className="f-btn" onClick={() => open("collect")}>Record it</button></Task>];
+  return [eggs && farmHour() >= 16 && !eggs.collections.length && <Task key="eggs" icon={Egg} tone="gold" title="Today's collection: not recorded"><button type="button" className="f-btn" onClick={() => open("collect")}>Record collection</button></Task>];
 }
 
 /** Counts the owner and manager still have to make. */
