@@ -367,7 +367,7 @@ label.cm-cell.off { cursor: default; opacity: .6; }
 .iv { display: grid; gap: 20px; padding: 24px 22px; border: 1px solid var(--border-strong); border-radius: 16px; background: #fff; color: #17211B; font-size: 16px; }
 .iv header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; }
 .iv p, .iv dl, .iv dd { margin: 0; }
-.iv-from { display: flex; gap: 12px; }
+.iv-from { display: flex; align-items: flex-start; gap: 12px; }
 .iv-from b, .iv-from span { display: block; }
 .iv-from b { font-size: 18px; } .iv-from span { font-size: 14.5px; line-height: 1.45; color: #46524B; }
 .iv-no { display: grid; justify-items: start; }
@@ -388,10 +388,9 @@ label.cm-cell.off { cursor: default; opacity: .6; }
 .fa .fa-print { display: none; }
 @media print {
   @page { margin: 14mm; }
-  .sidebar, .topbar, .bottomnav, .fa-range, .pg-actions, .fa-back, .iv-side, .sh-top, .sh-foot, .sh-back, .sh:has(.iv) .sh-card, .sh:has(.iv) .sh-main > .f-btn { display: none !important; }
-  body, .app, .main, .sh, .page-body { background: #fff !important; }
-  .fa, .page-body, .sh-main { padding: 0 !important; }
-  .sh-main > .iv { max-width: none; }
+  .sidebar, .topbar, .bottomnav, .fa-range, .pg-actions, .fa-back, .iv-side { display: none !important; }
+  body, .app, .main, .page-body { background: #fff !important; }
+  .fa, .page-body { padding: 0 !important; }
   .iv { border: 0; padding: 0; }
   .fa .fa-print { display: block; font-size: 18px; font-weight: 700; }
   .fa-card, .pg-stat { break-inside: avoid; box-shadow: none; }

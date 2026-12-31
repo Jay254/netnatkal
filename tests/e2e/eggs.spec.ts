@@ -178,8 +178,8 @@ test("a customer orders and pays; staff check, pack and hand over", async ({ pag
   await page.getByRole("radio", { name: "M-Pesa now" }).check();
   await page.getByRole("button", { name: "Order and pay" }).click();
   await expect(page.getByRole("heading", { name: "Waiting for your payment" })).toBeVisible();
-  await expect(page.locator(".sh-till")).toContainText("123456");
-  await expect(page.locator(".sh-left b")).toHaveText(/^14:\d\d$/);
+  await expect(page.getByTestId("till")).toContainText("123456");
+  await expect(page.getByTestId("time-left")).toHaveText(/^14:\d\d$/);
   await page.getByLabel("M-Pesa code").fill("TLT5AB12CD");
   await page.getByRole("button", { name: "I have paid" }).click();
   await expect(page.getByRole("heading", { name: "We are checking your payment" })).toBeVisible();

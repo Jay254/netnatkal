@@ -7,6 +7,7 @@ import { Link, Navigate } from "@/lib/router";
 import { shopApi } from "@/services/api";
 import HenCard from "./HenCard";
 import PinField from "./PinField";
+import { Soft, Title } from "./ui";
 
 export default function SignIn() {
   const { user, signedIn } = useCustomer();
@@ -21,15 +22,15 @@ export default function SignIn() {
   };
   return (
     <HenCard eyesShut={typingPin}>
-      <h1>Sign in</h1>
+      <Title>Sign in</Title>
       <form className="f-form" onSubmit={save} noValidate>
         <TextField required label="Phone number" type="tel" autoComplete="username" placeholder="0712 345 678" value={phone} onChange={setPhone} error={errorFor("phone")} />
         <PinField label="Your 6-number PIN" value={pin} onChange={setPin} onTyping={setTypingPin} error={errorFor("pin")} />
         <FormError>{otherError("phone", "pin")}</FormError>
         <Submit busy={busy} busyLabel="Signing in…">Sign in</Submit>
       </form>
-      <p className="sh-alt">New here? <Link to="/signup" className="f-link">Make an account</Link></p>
-      <p className="sh-alt">Forgot your PIN? Call the farm.</p>
+      <Soft>New here? <Link to="/signup" className="f-link">Make an account</Link></Soft>
+      <Soft>Forgot your PIN? Call the farm.</Soft>
     </HenCard>
   );
 }

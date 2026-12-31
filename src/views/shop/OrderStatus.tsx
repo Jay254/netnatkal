@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Clock, MapPin, Phone, Printer } from "lucide-react";
+import { ArrowLeft, Clock, Phone, Printer } from "lucide-react";
 import { formatEggs, splitEggs } from "@shared/eggs";
 import { claimSchema } from "@shared/schemas";
 import { lastHeldDay } from "@shared/sales";
@@ -16,6 +16,9 @@ import { toast } from "@/services/toast";
 import { SAYS, type ShopBusiness, type ShopOrder } from "./orders-types";
 import { spokenPhone } from "./phone";
 import SignedIn from "./SignedIn";
+import { FarmPlace, OrderTotal, ShopCard, Soft, Title } from "./ui";
+
+const KEPT = "flex flex-wrap items-center gap-x-2 gap-y-1";
 
 /** Minutes and seconds until the eggs go back on sale. Calls onEnd once, so the page asks the farm again. */
 function TimeLeft({ until, onEnd }: { until: string; onEnd: () => void }) {
@@ -31,7 +34,7 @@ function TimeLeft({ until, onEnd }: { until: string; onEnd: () => void }) {
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [until, onEnd]);
-  return <p className="sh-left"><Clock size={20} aria-hidden="true" /> We keep the eggs for you for <b>{left === null ? "…" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</b></p>;
+  return <p className={KEPT}><Clock size={20} aria-hidden="true" /> We keep the eggs for you for <b data-testid="time-left" className="text-xl tabular-nums">{left === null ? "…" : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`}</b></p>;
 }
 
 /** The customer changed their mind before paying: the eggs go back on sale. */
@@ -54,9 +57,9 @@ function CancelOrder({ order, onChanged }: { order: ShopOrder; onChanged: () => 
 function PayAtFarm({ order, business, onChanged }: { order: ShopOrder; business: ShopBusiness; onChanged: () => Promise<void> }) {
   return (
     <>
-      <p className="sh-left"><Clock size={20} aria-hidden="true" /> We keep your eggs until the end of <b>{lastHeldDay(order.reservedUntil!)}</b></p>
+      <p className={KEPT}><Clock size={20} aria-hidden="true" /> We keep your eggs until the end of <b data-testid="time-left" className="text-xl">{lastHeldDay(order.reservedUntil!)}</b></p>
       <p>Pay <b>KES {order.total.toLocaleString("en-KE")}</b> in cash or by M-Pesa when you collect them. Show this page at the farm.</p>
-      {business.location && <p className="sh-where"><MapPin size={20} aria-hidden="true" /> {business.location}</p>}
+      {business.location && <FarmPlace location={business.location} />}
       <CancelOrder order={order} onChanged={onChanged} />
     </>
   );
@@ -72,9 +75,9 @@ function PayNow({ order, business, onChanged }: { order: ShopOrder; business: Sh
   return (
     <>
       <TimeLeft until={order.reservedUntil!} onEnd={onChanged} />
-      <div className="sh-till">
+      <div data-testid="till" className="grid gap-3.5 rounded-xl bg-cream p-[18px] leading-snug">
         <p>In M-Pesa choose <b>Lipa na M-Pesa</b>, then <b>Buy Goods and Services</b>.</p>
-        <dl><div><dt>Till number</dt><dd>{business.till ?? "Call us"}</dd></div><div><dt>Amount</dt><dd>KES {order.total.toLocaleString("en-KE")}</dd></div></dl>
+        <dl className="grid grid-cols-2 gap-3 [&_dd]:font-display [&_dd]:text-2xl [&_dd]:font-semibold [&_dt]:text-[15px] [&_dt]:text-shop-brown"><div><dt>Till number</dt><dd>{business.till ?? "Call us"}</dd></div><div><dt>Amount</dt><dd>KES {order.total.toLocaleString("en-KE")}</dd></div></dl>
       </div>
       <form className="f-form" onSubmit={save} noValidate>
         <TextField required label="M-Pesa code" hint="After paying, copy it from the M-Pesa message. We never ask for your PIN." placeholder="TLT4XK81QP" autoCapitalize="characters" autoComplete="off" spellCheck={false} maxLength={14} value={code} onChange={setCode} error={errorFor("code")} />
@@ -99,26 +102,26 @@ function Order({ id, user }: { id: string; user: CustomerUser }) {
   }, [status, cashWaiting, reload]);
   return (
     <>
-      <Link to="/orders" className="sh-back"><ArrowLeft size={20} aria-hidden="true" /> My orders</Link>
+      <Link to="/orders" className="inline-flex min-h-12 items-center gap-2 font-semibold text-brand print:hidden"><ArrowLeft size={20} aria-hidden="true" /> My orders</Link>
       <Loaded state={loaded}>
         {({ order, business }) => {
           const says = SAYS[order.status], { trays, loose } = splitEggs(order.eggs);
           return (
             <>
-              <section className="sh-card">
-                <div aria-live="polite"><p className="sh-alt">Order {order.ref}</p><h1>{order.status === "awaiting_payment" && order.payBy === "cash" ? "Your eggs are kept for you" : says.title}</h1></div>
-                <p className="sh-total"><span>{formatEggs(order.eggs)}</span><b>KES {order.total.toLocaleString("en-KE")}</b></p>
+              <ShopCard className={order.paidAt ? "print:hidden" : ""}>
+                <div aria-live="polite"><Soft>Order {order.ref}</Soft><Title>{order.status === "awaiting_payment" && order.payBy === "cash" ? "Your eggs are kept for you" : says.title}</Title></div>
+                <OrderTotal eggs={formatEggs(order.eggs)} total={order.total} />
                 {order.status !== "awaiting_payment" ? <p>{says.text(business)}</p> : order.payBy === "cash" ? <PayAtFarm order={order} business={business} onChanged={reload} /> : <PayNow order={order} business={business} onChanged={reload} />}
-                {order.status === "checking" && <p className="sh-alt">Your code: <b>{order.claimedCode}</b></p>}
+                {order.status === "checking" && <Soft>Your code: <b>{order.claimedCode}</b></Soft>}
                 {(order.status === "expired" || order.status === "cancelled") && <Link to="/" className="f-btn f-btn-main">Order again</Link>}
-                {(order.status === "paid" || order.status === "ready") && business.location && <p className="sh-where"><MapPin size={20} aria-hidden="true" /> {business.location}</p>}
+                {(order.status === "paid" || order.status === "ready") && business.location && <FarmPlace location={business.location} />}
                 {business.phone && order.status !== "collected" && <a className="f-btn" href={`tel:${business.phone}`}><Phone size={20} aria-hidden="true" /> Call {spokenPhone(business.phone)}</a>}
-              </section>
+              </ShopCard>
               {order.paidAt && (
                 <>
                   <InvoicePaper business={business} number={order.invoice ?? order.ref} at={order.paidAt} name={user.name} phone={user.phone} lines={[...(trays ? [{ what: "Tray of 30 eggs", n: trays, each: order.perCrate }] : []), ...(loose ? [{ what: "Loose egg", n: loose, each: order.perLooseEgg }] : [])]}
                     discount={order.discount} total={order.total} payments={order.payments} stamp={order.status === "voided" ? "Cancelled" : "Paid"} />
-                  <button type="button" className="f-btn" onClick={() => window.print()}><Printer size={20} aria-hidden="true" /> Print or save as PDF</button>
+                  <button type="button" className="f-btn print:hidden" onClick={() => window.print()}><Printer size={20} aria-hidden="true" /> Print or save as PDF</button>
                 </>
               )}
             </>
