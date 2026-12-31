@@ -51,6 +51,6 @@ Measured from the owner's design, 1440px wide. Its pieces are in `src/views/shop
 
 - **Colours:** white and `snow` #FAFAFA, near-black bands (`coal`, `coal-panel`, `coal-deep`), `brand-comb` for the small red labels, `blush` for pale red. Buttons are black or white pills.
 - **Type:** headline 38 to 64px at weight 500, section headings 34px and 48px at weight 600, text 16 to 17px on 27px lines.
-- **Order of the bands:** photo with the headline, three photo cards with the middle one raised 36px, photo and steps side by side, table of facts around a photo, questions over a dotted map of Kenya, the order card on a photo, black footer.
+- **Order of the bands:** photo with the headline, three photo cards with the middle one raised 36px, photo and steps side by side, table of facts around a photo, questions over a dotted map of Kenya, a full tray beside the order form on `snow`, black footer.
 - **Photos:** `public/photos`, from Pexels (free for commercial use, no credit needed). They are stand-ins until we have pictures of our own farm.
 - Never add made-up customers, quotes or numbers.

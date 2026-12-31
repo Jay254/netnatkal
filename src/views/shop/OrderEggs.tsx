@@ -7,7 +7,7 @@ import { BAND, BigFooter, BigHeading, Eyebrow, FactRow, NumberedStep, Photo, Pho
 import OrderForm, { sells, type Offer } from "./OrderForm";
 import Questions from "./Questions";
 
-const ORDER_TITLE = { yes: "How many trays would you like?", sold_out: "Our eggs are sold out for now", no_price: "Call us to order your eggs" };
+const ORDER_TITLE = { yes: "Order your trays", sold_out: "Our eggs are sold out for now", no_price: "Call us to order your eggs" };
 
 /** The customer's first page: who we are, how ordering works, and the order itself. The layout is the owner's design (docs/decisions.md). */
 export default function OrderEggs() {
@@ -39,7 +39,7 @@ export default function OrderEggs() {
             <p className="mt-5 text-[17px] leading-[27px] text-coal/70">You buy from the people who keep the hens. You see the price first, and your eggs are waiting when you arrive.</p>
           </div>
           <ul className="mt-11 grid gap-6 md:max-lg:mx-auto md:max-lg:max-w-[560px] lg:mt-[92px] lg:grid-cols-3 lg:gap-[33px]">
-            <PhotoCard photo="tray" title="A clear price">See today&apos;s price for a tray before you order. Your total is worked out as you choose how many trays you want.</PhotoCard>
+            <PhotoCard photo="tray-rows" title="A clear price">See today&apos;s price for a tray before you order. Your total is worked out as you choose how many trays you want.</PhotoCard>
             <PhotoCard raised photo="gathering" title="From our own hens">Our eggs come from our own farm in Chematich, near Kitale. You collect them where they were laid.</PhotoCard>
             <PhotoCard photo="basket" title="Kept for you">Order first and we set your eggs aside, so you don&apos;t travel to the farm and find them sold out.</PhotoCard>
           </ul>
@@ -78,14 +78,12 @@ export default function OrderEggs() {
 
       <Questions mpesa={mpesa} minutes={HOLD_MINUTES} />
 
-      <section id="order" aria-labelledby="order-title" className="relative flex items-center justify-center overflow-hidden px-4 py-16 lg:min-h-[834px]">
-        <Photo name="field" sizes="100vw" />
-        <div className="relative w-full max-w-[755px] rounded-3xl bg-white px-5 py-12 text-center sm:px-10 lg:min-h-[566px] lg:pb-16 lg:pt-[84px]">
-          <span aria-hidden="true" className="absolute -left-[77px] -top-[57px] hidden size-[210px] overflow-hidden rounded-3xl border-4 border-white lg:block"><Photo name="basket-close" sizes="210px" /></span>
-          <span aria-hidden="true" className="absolute -right-11 bottom-2.5 hidden size-[154px] overflow-hidden rounded-3xl border-4 border-white lg:block"><Photo name="trays" sizes="154px" /></span>
-          <div className="mx-auto grid max-w-[430px] gap-5">
+      <section id="order" aria-labelledby="order-title" className="bg-snow py-12 lg:py-24">
+        <div className={`${BAND} grid gap-8 lg:grid-cols-2 lg:gap-[72px] xl:gap-24`}>
+          <div className="relative h-[280px] overflow-hidden rounded-[28px] sm:h-[400px] lg:h-auto lg:min-h-[620px]"><Photo name="full-tray" alt="A full tray of eggs" sizes="(min-width: 1024px) 50vw, 100vw" /></div>
+          <div className="grid content-center gap-5 lg:max-w-[540px] lg:py-6">
             <Eyebrow>Order eggs</Eyebrow>
-            <BigHeading id="order-title" className="mb-3">{ORDER_TITLE[offer.data ? sells(offer.data) : "yes"]}</BigHeading>
+            <BigHeading id="order-title">{ORDER_TITLE[offer.data ? sells(offer.data) : "yes"]}</BigHeading>
             <Loaded state={offer}>{(data) => <OrderForm offer={data} />}</Loaded>
           </div>
         </div>
