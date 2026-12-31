@@ -18,7 +18,7 @@ export default function Questions({ mpesa, minutes }: { mpesa: boolean; minutes:
   ];
   const go = (by: number) => setAt((at + by + all.length) % all.length);
   return (
-    <section id="questions" aria-labelledby="questions-title" className="relative scroll-mt-4 overflow-hidden bg-white lg:min-h-[1097px]">
+    <section id="questions" aria-labelledby="questions-title" className="relative scroll-mt-4 overflow-hidden lg:min-h-[1097px]">
       <svg aria-hidden="true" viewBox="0 0 800 970" className="absolute bottom-[4%] left-1/2 h-[64%] -translate-x-1/2">
         <defs><pattern id="dots" width="17" height="17" patternUnits="userSpaceOnUse"><circle cx="6" cy="6" r="3" className="fill-brand-comb/20" /></pattern></defs>
         <polygon points={KENYA} fill="url(#dots)" />

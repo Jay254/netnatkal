@@ -15,7 +15,7 @@ export function Photo({ name, alt = "", sizes, className = "", first }: { name: 
   return <Image draggable={false} src={`/photos/${name}.jpg`} alt={alt} fill sizes={sizes} priority={first} className={`object-cover ${className}`} />;
 }
 
-export const Eyebrow = ({ children, light }: { children: ReactNode; light?: boolean }) => <p className={`text-[13px] font-semibold uppercase leading-none tracking-[.04em] ${light ? "text-white/70" : "text-brand-comb"}`}>{children}</p>;
+export const Eyebrow = ({ children, light }: { children: ReactNode; light?: boolean }) => <p className={`text-[13px] font-semibold uppercase leading-none tracking-[.04em] ${light ? "text-white/70" : "text-[#BE3521]"}`}>{children}</p>;
 export const BigHeading = ({ id, children, className = "" }: { id?: string; children: ReactNode; className?: string }) => <h2 id={id} className={`text-balance font-display text-[34px] font-semibold leading-[1.18] tracking-[-.025em] lg:text-[48px] lg:leading-[58px] ${className}`}>{children}</h2>;
 
 const PILLS = { white: "bg-white text-coal hover:bg-blush", dark: "bg-coal text-white hover:bg-coal-soft", clear: "text-white hover:bg-white/15" };

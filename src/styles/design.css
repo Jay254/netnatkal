@@ -35,8 +35,8 @@
   --cyan: #0891B2;
   --cyan-soft: #E0F4F7;
 
-  --bg: #F4F7F5;
-  --bg-2: #EDF2EF;
+  --bg: #E8F4FD; /* the same as `sky` in tailwind.config.js */
+  --bg-2: #D9E9F5;
   --surface: #FFFFFF;
   --surface-2: #F8FAF9;
   --surface-3: #F1F5F3;
@@ -44,7 +44,7 @@
   --border-strong: #D3DAD6;
   --ink: #15211B;
   --ink-2: #3D4A44;
-  --muted: #6B7670;
+  --muted: #5F6A64;
   --muted-2: #94A099;
   --ring: rgba(31, 90, 58, 0.32);
 

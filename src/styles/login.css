@@ -1,6 +1,6 @@
 /* ══ Login and password reset (views/Login.tsx, views/ForgotPassword.tsx, .lg-*) ══════════════════ */
-/* Two flat halves that fill the screen: the farm at sunrise, and the form on white. No gradients, blur or patterns. */
-.lg { --yolk: #F5B82E; --ink-deep: #16281E; min-height: 100vh; min-height: 100dvh; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: #fff; color: var(--ink-deep); }
+/* Two flat halves that fill the screen: the farm at sunrise, and the form. No gradients, blur or patterns. */
+.lg { --yolk: #F5B82E; --ink-deep: #16281E; min-height: 100vh; min-height: 100dvh; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); background: var(--bg); color: var(--ink-deep); }
 .lg-wrap, .lg-card { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
 .lg-card { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
 
