@@ -7,7 +7,7 @@ import { displayName, initials } from "@/lib/text";
  *   <Avatar>      round initials avatar
  *   <PersonCell>  avatar + name (Title-Cased when typed in all caps / all lowercase) + a sub line
  *   <SortHeader>  clickable column header with direction arrow
- *   <TablePager>  "Showing 1–25 of 170" + numbered pages
+ *   <TablePager>  "Sales 1–25 of 170" + numbered pages
  */
 
 export function Avatar({ name, size = "md" }: { name?: string | null; size?: "sm" | "md" | "lg" }) {
@@ -75,11 +75,11 @@ export function TablePager({ page, pageSize, total, onPage, label = "records" }:
   label?: string;
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  if (total === 0) return null;
+  if (pages <= 1) return null; // everything already shows
   return (
     <div className="dt-foot">
       <span>
-        Showing {((page - 1) * pageSize + 1).toLocaleString()}–{Math.min(page * pageSize, total).toLocaleString()} of {total.toLocaleString()} {label}
+        {label.charAt(0).toUpperCase() + label.slice(1)} {((page - 1) * pageSize + 1).toLocaleString()}–{Math.min(page * pageSize, total).toLocaleString()} of {total.toLocaleString()}
       </span>
       {pages > 1 && (
         <div className="dt-pages">

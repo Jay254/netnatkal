@@ -103,7 +103,7 @@ test("the egg table opens a day", async ({ page }) => {
   await expect(table.locator("tbody tr").nth(7)).toBeVisible();
   await table.getByRole("tab", { name: "7 days" }).click();
   await expect(table.locator("tbody tr")).toHaveCount(7);
-  await expect(table.locator("tfoot")).toContainText("All 7 days");
+  await expect(table.locator("tfoot")).toContainText("Total (7 days)");
   // Nothing of it may be cut off on a phone: every number stays inside its own column.
   const cutOff = () => page.locator(".eg-table :is(td, th)").evaluateAll((cells) => cells.filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.textContent));
   expect(await cutOff()).toEqual([]);

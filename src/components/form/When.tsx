@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { farmDay, formatMoment, fromFarmInput, toFarmInput } from "@shared/time";
+import { farmDay, fromFarmInput, toFarmInput } from "@shared/time";
 import { DateField, TextField } from "./Fields";
 
 /**
- * When it happened: now, unless the person says earlier. "Now" is fixed at the first try to save,
+ * When it happened. The field shows the time the form opened; left alone, the entry takes the moment it is saved.
+ * Once the person changes it, their time is used. "Now" is fixed at the first try to save,
  * so sending the same entry again is recognised as the same entry.
  */
 export function useWhen() {
@@ -27,16 +28,9 @@ export function useWhen() {
   };
 }
 
+/** The date and time, shown from the start. */
 export function WhenField({ when, error }: { when: ReturnType<typeof useWhen>; error?: string }) {
-  if (when.earlier || error) {
-    return <DateField time label="When?" value={when.typed} max={toFarmInput()} onChange={(v) => { when.setEarlier(true); when.setTyped(v); }} error={error} />;
-  }
-  return (
-    <p className="fa-when">
-      <span>When? <b>Just now</b><small>{formatMoment(new Date())}</small></span>
-      <button type="button" className="f-link" onClick={() => when.setEarlier(true)}>Earlier</button>
-    </p>
-  );
+  return <DateField time label="When?" value={when.typed} max={toFarmInput()} onChange={(v) => { when.setEarlier(true); when.setTyped(v); }} error={error} />;
 }
 
 /** A note nobody has to write: one tap opens it. */

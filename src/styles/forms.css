@@ -149,8 +149,6 @@ fieldset.f-field > .f-label { margin-bottom: 7px; }
 
 /* ── Trays and loose eggs next to each other ── */
 .f-eggs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.f-eggs.one { grid-template-columns: minmax(0, 1fr); }
-.f-part { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
 .f-eggs .f-label { font-size: var(--f-small); font-weight: 500; }
 .f-number.tall { grid-template-columns: 1fr 1fr; }
 .f-number.tall .f-number-box { grid-column: 1 / -1; grid-row: 1; }

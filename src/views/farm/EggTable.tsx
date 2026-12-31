@@ -20,20 +20,20 @@ const isEmpty = (r: EggRow) => !(r.opening || r.closing || r.collected || r.held
 const COLUMNS: { name: string; of: (r: Figures) => number; wide?: boolean; strong?: boolean; start?: boolean; signed?: boolean }[] = [
   { name: "Collected", of: (r) => r.collected, strong: true, start: true },
   { name: "Sold", of: (r) => r.sold, start: true },
-  { name: "Given, eaten", of: (r) => r.given, wide: true },
+  { name: "Given / eaten", of: (r) => r.given, wide: true },
   { name: "Broken", of: (r) => r.broken, wide: true },
   { name: "Corrections", of: (r) => r.corrections, wide: true, start: true, signed: true },
   { name: "In store", of: (r) => r.closing, strong: true },
 ];
 const cell = (c: (typeof COLUMNS)[number]) => ["num", c.wide && "hide-sm", c.strong && "strong", c.start && "start"].filter(Boolean).join(" ");
 
-/** Full trays, with the eggs left over on a line below, so that every number ends at the same edge. `zero` writes 0 instead of a dash. */
+/** Full trays, then the eggs left over on the same line: "3 + 20 eggs". `zero` writes 0 instead of a dash. */
 export function Trays({ n, signed, zero }: { n: number; signed?: boolean; zero?: boolean }) {
   if (!n) return <span className="et-n none"><b>{zero ? "0" : "-"}</b></span>;
   const { trays, loose } = splitEggs(Math.abs(n));
   const sign = n < 0 ? "− " : signed ? "+ " : "";
   if (!trays) return <span className="et-n"><i>{sign}{formatEggs(loose)}</i></span>;
-  return <span className="et-n"><b>{sign}{count(trays)}</b>{loose > 0 && <i>{formatEggs(loose)}</i>}</span>;
+  return <span className="et-n"><b>{sign}{count(trays)}</b>{loose > 0 && <i> + {formatEggs(loose)}</i>}</span>;
 }
 
 /** Kept by the page, so that an entry saved there shows here too. */
@@ -44,7 +44,7 @@ export function useEggTable() {
 
 function download({ from, to }: EggTableData, rows: EggRow[]) {
   const split = (n: number) => { const { trays, loose } = splitEggs(Math.abs(n)); return n < 0 ? [-trays, -loose] : [trays, loose]; };
-  saveCsv(`${COMPANY_FILE}-eggs-${from}-to-${to}`, [["Day", ...COLUMNS.flatMap((c) => [`${c.name.replace(",", " or")} (trays)`, `${c.name.replace(",", " or")} (extra eggs)`])], ...rows.map((r) => [r.day, ...COLUMNS.flatMap((c) => split(c.of(r)))])]);
+  saveCsv(`${COMPANY_FILE}-eggs-${from}-to-${to}`, [["Day", ...COLUMNS.flatMap((c) => [`${c.name.replace(" / ", " or ")} (trays)`, `${c.name.replace(" / ", " or ")} (extra eggs)`])], ...rows.map((r) => [r.day, ...COLUMNS.flatMap((c) => split(c.of(r)))])]);
 }
 
 /** The egg record, one row for each day, sorted by any column. A tapped day is shown by the page, in the table below. Printing gives every row, not only the page that shows. */
@@ -72,7 +72,7 @@ export default function EggTable({ table, day, onOpen }: { table: ReturnType<typ
   return (
     <section className="fa-card et" aria-label="Daily record">
       <header className="et-head">
-        <div><h2>Daily record</h2><p className="fa-card-sub">In trays of 30, with the eggs of a tray that isn&apos;t full below. Tap a day to see its entries, or a heading to sort.</p></div>
+        <div><h2>Daily record</h2><p className="fa-card-sub">Unit: trays of 30 (+ extra eggs)</p></div>
       </header>
       <p className="fa-print">{COMPANY}: daily egg record, {dayLabel(from)} to {dayLabel(to, { day: "numeric", month: "short", year: "numeric" })}</p>
       <div className="et-bar">
@@ -86,7 +86,7 @@ export default function EggTable({ table, day, onOpen }: { table: ReturnType<typ
       </div>
       <Loaded state={table}>
         {() => {
-          if (!rows.length) return <Blank icon={Table2} title="No egg record in these days">Each day you record gets its own row here.</Blank>;
+          if (!rows.length) return <Blank icon={Table2} title="No records for these days" />;
           const sum = (pick: (r: Figures) => number) => rows.reduce((n, r) => n + pick(r), 0);
           const total: Figures = { collected: sum((r) => r.collected), held: sum((r) => r.held), broken: sum((r) => r.broken), sold: sum((r) => r.sold), given: sum((r) => r.given), corrections: sum((r) => r.corrections), closing: 0 };
           const each = (n: number) => Math.round(n / rows.length);
@@ -98,7 +98,7 @@ export default function EggTable({ table, day, onOpen }: { table: ReturnType<typ
                 <table>
                   <colgroup><col className="c-day" />{COLUMNS.map((c) => <col key={c.name} className={c.wide ? "wide" : undefined} />)}<col className="c-go" /></colgroup>
                   <thead>
-                    <tr className="et-groups"><td /><th scope="colgroup" className="start">Came in</th><th colSpan={3} scope="colgroup" className="start">Went out</th><th colSpan={2} scope="colgroup" className="start">Store</th><td className="et-go" /></tr>
+                    <tr className="et-groups"><td /><th scope="colgroup" className="start">In</th><th colSpan={3} scope="colgroup" className="start">Out</th><th colSpan={2} scope="colgroup" className="start">Store</th><td className="et-go" /></tr>
                     <tr>{head("Day", "Day")}{COLUMNS.map((c) => head(c.name, c.name, cell(c)))}<th className="et-go"><span className="sr-only">Open</span></th></tr>
                   </thead>
                   <tbody>
@@ -120,13 +120,13 @@ export default function EggTable({ table, day, onOpen }: { table: ReturnType<typ
                     })}
                   </tbody>
                   <tfoot>
-                    <tr><th scope="row">{rows.length === 1 ? "1 day" : `All ${rows.length} days`}</th>{COLUMNS.map((c) => <td key={c.name} className={cell(c)}>{c.name !== "In store" && <Trays n={c.of(total)} signed={c.signed} />}</td>)}<td className="et-go" /></tr>
-                    {rows.length > 1 && <tr className="et-each"><th scope="row">Average a day</th>{COLUMNS.map((c) => <td key={c.name} className={cell(c)}>{c.name !== "In store" && !c.signed && <Trays n={c.of(average)} />}</td>)}<td className="et-go" /></tr>}
+                    <tr><th scope="row">{rows.length === 1 ? "Total (1 day)" : `Total (${rows.length} days)`}</th>{COLUMNS.map((c) => <td key={c.name} className={cell(c)}>{c.name !== "In store" && <Trays n={c.of(total)} signed={c.signed} />}</td>)}<td className="et-go" /></tr>
+                    {rows.length > 1 && <tr className="et-each"><th scope="row">Daily average</th>{COLUMNS.map((c) => <td key={c.name} className={cell(c)}>{c.name !== "In store" && !c.signed && <Trays n={c.of(average)} />}</td>)}<td className="et-go" /></tr>}
                   </tfoot>
                 </table>
                 <TablePager page={page} pageSize={PAGE} total={rows.length} onPage={(p) => setAt({ page: p, of: from + to })} label={rows.length === 1 ? "day" : "days"} />
               </div>
-              <p className="fa-note">{total.broken > 0 && `${((total.broken / laid) * 100).toFixed(1)}% of the eggs were broken. `}“In store” is at the end of the day. “Corrections” are store counts, and eggs moved to or from the held eggs.</p>
+              {total.broken > 0 && <p className="fa-note">Broken: {((total.broken / laid) * 100).toFixed(1)}%</p>}
             </>
           );
         }}

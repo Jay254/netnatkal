@@ -57,7 +57,7 @@ test("each role sees only its own pages and money", async ({ browser }) => {
 
 test("the owner sets up the farm; a new worker records deaths; the owner cancels them", async ({ page, browser }) => {
   await signInTo(page, OWNER);
-  await expect(page.getByText("Demo data is loaded.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Good (morning|afternoon|evening)/ })).toBeVisible();
 
   // Business details
   await more(page, "Settings");
@@ -132,7 +132,7 @@ test("the owner sets up the farm; a new worker records deaths; the owner cancels
   await entry.getByRole("button", { name: "Entered by mistake?" }).click();
   await entry.getByLabel("Why cancel this entry?").fill("Counted twice");
   await entry.getByRole("button", { name: "Cancel entry" }).click();
-  await expect(entry.getByText("Cancelled by Olive Owner: Counted twice")).toBeVisible();
+  await expect(entry.getByText("Cancelled: Olive Owner · Counted twice")).toBeVisible();
   await sheet(page).getByRole("button", { name: "Close" }).click();
   await expect(card.getByText(/^50 birds/)).toBeVisible();
 
