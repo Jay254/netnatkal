@@ -50,7 +50,7 @@ export default function GiftsWaiting({ gifts, onDone }: { gifts: EggEntry[]; onD
   if (gifts.length === 0) return null;
   return (
     <section className="fa-card" aria-label="Gifts to approve">
-      <header className="fa-card-head"><span className="fa-icon gift"><Gift size={21} aria-hidden="true" /></span><h2>Gifts to approve</h2><span className="fa-count tone-gold">{gifts.length}</span></header>
+      <header className="fa-card-head"><span className="fa-icon gift"><Gift size={21} aria-hidden="true" /></span><h2>Gifts to approve: {gifts.length}</h2></header>
       <ul className="fa-asks">{gifts.map((g) => <Answer key={g.id} gift={g} onDone={onDone} />)}</ul>
     </section>
   );

@@ -124,11 +124,11 @@ export function Card({ title, sub, link, side, flush, id, children }: {
 }
 
 /** One thing somebody still has to do, with the button that does it. */
-export function Task({ icon: Icon, tone, title, count, text, children }: { icon: LucideIcon; tone: Tone; title: string; count?: number; text: ReactNode; children?: ReactNode }) {
+export function Task({ icon: Icon, tone, title, count, text, children }: { icon: LucideIcon; tone: Tone; title: string; count?: number; text?: ReactNode; children?: ReactNode }) {
   return (
     <div className={`fa-task tone-${tone}`}>
       <p className="fa-task-title">{title}{count !== undefined && <span className="fa-count">{count}</span>}</p>
-      <p className="fa-task-text">{text}</p>
+      {text && <p className="fa-task-text">{text}</p>}
       <span className="fa-task-icon"><Icon size={20} aria-hidden="true" /></span>
       {children && <div className="fa-task-do">{children}</div>}
     </div>
