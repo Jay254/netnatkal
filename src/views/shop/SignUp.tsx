@@ -33,7 +33,7 @@ export default function SignUp() {
         <FormError>{otherError("name", "phone", "pin", "privacy")}</FormError>
         <Submit busy={busy} busyLabel="Making your account…">Make account</Submit>
       </form>
-      <Soft>Already have one? <Link to="/signin" className="f-link">Sign in</Link></Soft>
+      <Soft>Already have one? <Link to="/login" className="f-link">Sign in</Link></Soft>
     </HenCard>
   );
 }

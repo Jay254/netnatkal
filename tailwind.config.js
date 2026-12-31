@@ -103,6 +103,9 @@ const config = {
         // The first page: near-black bands, the off-white behind the top photo, and a pale red
         coal: { DEFAULT: "#1A1A1A", soft: "#242424", panel: "#1C1C1C", deep: "#161618" },
         snow: "#FAFAFA",
+        // The sign-in page
+        navy: "#0A1F44",
+        sky: "#E8F4FD",
         blush: "#FDF1F1",
         ink: { DEFAULT: "#15211B", 2: "#3D4A44" },
 

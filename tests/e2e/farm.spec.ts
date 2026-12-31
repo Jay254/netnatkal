@@ -12,13 +12,13 @@ const more = async (page: Page, name: string) => {
 test("visitors only reach the staff sign-in", async ({ page }) => {
   for (const path of ["/farm", "/farm/staff", "/farm/settings", "/farm/flock", "/farm/eggs", "/login", "/farm/nothing-here"]) {
     await page.goto(path);
-    await expect(page.getByRole("heading", { name: "Staff sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   }
 });
 
 test("wrong password is explained", async ({ page }) => {
   await signIn(page, { ...WORKER, password: "not-this-one" });
-  await expect(page.locator(".lg-error")).toHaveText("That email, phone or password is not right");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("That email, phone or password is not right");
 });
 
 test("each role sees only its own pages and money", async ({ browser }) => {
@@ -170,9 +170,9 @@ test("a worker starts the day and records supplies from the dashboard, and the m
 
 test("signing in opens the page they wanted, if it is theirs", async ({ page }) => {
   const enter = async (who: { phone: string; password: string }) => {
-    await page.getByLabel("Email or phone").fill(` ${who.phone} `);
-    await page.getByLabel("Password", { exact: true }).fill(who.password);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.getByLabel("Phone number").fill(` ${who.phone} `);
+    await page.getByLabel("PIN or password").fill(who.password);
+    await page.getByRole("button", { name: "Sign in to your account" }).click();
   };
   await page.goto("/farm/health");
   await enter(WORKER);
@@ -181,7 +181,7 @@ test("signing in opens the page they wanted, if it is theirs", async ({ page }) 
   await more(page, "My account");
   await page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
   await page.locator(".swal2-confirm").click();
-  await expect(page).toHaveURL(/\/farm\/login$/);
+  await expect(page).toHaveURL(/\/login\?next=%2Ffarm$/);
   for (const next of ["/farm/reports", "https://example.com", "//example.com"]) {
     await page.goto(`/farm/login?next=${encodeURIComponent(next)}`);
     await enter(WORKER);
@@ -196,9 +196,9 @@ test("sign out", async ({ page }) => {
   await more(page, "My account");
   await page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
   await page.locator(".swal2-confirm").click();
-  await expect(page.getByRole("heading", { name: "Staff sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   await page.goto("/farm/flock");
-  await expect(page.getByRole("heading", { name: "Staff sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 });
 
 test("tapping a cage row records something there, and shows what is left", async ({ page }) => {
@@ -245,9 +245,9 @@ test("a page opened before opens at once, but never for the next person", async 
   await more(page, "My account");
   await page.getByRole("main").getByRole("button", { name: "Sign out" }).click();
   await page.locator(".swal2-confirm").click();
-  await page.getByLabel("Email or phone").fill(WORKER.phone);
-  await page.getByLabel("Password", { exact: true }).fill(WORKER.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Phone number").fill(WORKER.phone);
+  await page.getByLabel("PIN or password").fill(WORKER.password);
+  await page.getByRole("button", { name: "Sign in to your account" }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Flock" }).click();
   await expect(page).toHaveURL(/\/farm\/flock$/);
   await expect(page.getByText("Still loading…")).toBeVisible();

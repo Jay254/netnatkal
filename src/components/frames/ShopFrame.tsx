@@ -30,7 +30,7 @@ function Frame({ children }: { children: ReactNode }) {
           {status !== "loading" && (
             <nav className="flex shrink-0 rounded-full border border-coal/5 bg-blush p-1 lg:justify-self-end" aria-label="Your account">
               {user && <Link to="/orders" className={HALF}><ReceiptText size={20} aria-hidden="true" /> Orders</Link>}
-              <Link to={user ? "/account" : "/signin"} className={`${HALF} bg-white shadow-sm${user ? " max-[480px]:w-11 max-[480px]:px-0" : ""}`} aria-label={user ? `${user.name.split(" ")[0]}, your details` : undefined}><UserRound size={20} aria-hidden="true" /> <span className={user ? "max-[480px]:hidden" : ""}>{user ? user.name.split(" ")[0] : "Sign in"}</span></Link>
+              <Link to={user ? "/account" : "/login"} className={`${HALF} bg-white shadow-sm${user ? " max-[480px]:w-11 max-[480px]:px-0" : ""}`} aria-label={user ? `${user.name.split(" ")[0]}, your details` : undefined}><UserRound size={20} aria-hidden="true" /> <span className={user ? "max-[480px]:hidden" : ""}>{user ? user.name.split(" ")[0] : "Sign in"}</span></Link>
               {!user && <Link to="/signup" className={`${HALF} max-[420px]:hidden`}>Sign up</Link>}
             </nav>
           )}

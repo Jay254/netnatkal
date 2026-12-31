@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Phone } from "lucide-react";
 import { orderSchema } from "@shared/schemas";
+import { signInPage } from "@shared/signIn";
 import { HOLD_MINUTES } from "@shared/sales";
 import { Choices, FormError, NumberField, Submit } from "@/components/form/Fields";
 import { useCustomer } from "@/context/session";
@@ -63,7 +64,7 @@ export default function OrderForm({ offer }: { offer: Offer }) {
       {here && user && payBy && <p className="text-[15px] leading-normal text-coal/70">{PAY_TEXT[payBy]}</p>}
       <FormError>{otherError("trays", ...(ways.length > 1 ? ["payBy"] : []))}</FormError>
       {otherError("trays") && user && <Link to="/orders" className="f-link">Open my orders</Link>}
-      {here && (user ? <Submit busy={busy}>{payBy === "mpesa" ? "Order and pay" : "Order"}</Submit> : <Link to="/signin" className="f-btn f-btn-main">Sign in to order</Link>)}
+      {here && (user ? <Submit busy={busy}>{payBy === "mpesa" ? "Order and pay" : "Order"}</Submit> : <Link to={signInPage("/#order")} className="f-btn f-btn-main">Sign in to order</Link>)}
       {!here && business.phone && <a className="f-btn f-btn-main" href={`tel:${business.phone}`}><Phone size={20} aria-hidden="true" /> Call {spokenPhone(business.phone)}</a>}
     </form>
   );

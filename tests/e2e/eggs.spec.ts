@@ -170,10 +170,10 @@ test("the manager sells at the farm, and the owner gives the money back", async 
 });
 
 test("a customer orders and pays; staff check, pack and hand over", async ({ page, browser }) => {
-  await page.goto("/signin");
+  await page.goto("/login?next=/%23order");
   await page.getByLabel("Phone number").fill(DEMO_CUSTOMER.phone);
-  await page.getByLabel("Your 6-number PIN").fill(DEMO_PIN);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("PIN or password").fill(DEMO_PIN);
+  await page.getByRole("button", { name: "Sign in to your account" }).click();
   await page.getByRole("button", { name: "How many trays?: 1 more" }).click();
   await page.getByRole("radio", { name: "M-Pesa now" }).check();
   await page.getByRole("button", { name: "Order and pay" }).click();
