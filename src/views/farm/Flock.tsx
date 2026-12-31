@@ -1,22 +1,20 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Bird, Egg, Feather, Layers, Pencil, PencilLine, Plus } from "lucide-react";
-import { groupSchema, LAYING, newPlacesSchema } from "@shared/schemas";
-import { Choices, FormError, NumberField, Submit, TextField } from "@/components/form/Fields";
+import { groupSchema, LAYING } from "@shared/schemas";
+import { FormError, Submit, TextField } from "@/components/form/Fields";
 import Sheet from "@/components/form/Sheet";
 import { Blank, Loaded } from "@/components/form/States";
 import { PageHeader, StatTile, StatTiles } from "@/components/page/Page";
 import { useStaff } from "@/context/session";
 import { useLoad } from "@/lib/useLoad";
 import { useSubmit } from "@/lib/useSubmit";
-import { errorMessage, farmApi } from "@/services/api";
-import { toast } from "@/services/toast";
-import { Demo, NotConfirmed } from "./Badges";
+import { farmApi } from "@/services/api";
 import CageMap from "./CageMap";
 import GroupHistory from "./GroupHistory";
 import RecordEvent from "./RecordEvent";
 import { cellsOf, count, LAYING_LABELS, type Cell, type FarmPlace, type Flock as FlockData, type Group } from "./flock-types";
 
-type Open = { sheet: "record"; group?: Group; placeId?: string } | { sheet: "group"; group?: Group } | { sheet: "history"; group: Group } | { sheet: "place" };
+type Open = { sheet: "record"; group?: Group; placeId?: string } | { sheet: "group"; group?: Group } | { sheet: "history"; group: Group };
 
 function GroupForm({ group, onClose, onSaved }: { group?: Group; onClose: () => void; onSaved: () => void }) {
   const [name, setName] = useState(group?.name ?? "");
@@ -38,35 +36,6 @@ function GroupForm({ group, onClose, onSaved }: { group?: Group; onClose: () => 
   );
 }
 
-function PlaceForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const [kind, setKind] = useState<"cage_row" | "floor_pen">("cage_row");
-  const [house, setHouse] = useState("");
-  const [sides, setSides] = useState<"one" | "both">("both");
-  const [rows, setRows] = useState<number | null>(4);
-  const { busy, submit, errorFor, otherError } = useSubmit();
-  const save = async (e: FormEvent) => {
-    e.preventDefault();
-    const values = kind === "cage_row" ? { kind, house, sides, rows: rows as number } : { kind, house };
-    if (await submit(newPlacesSchema, values, (v) => farmApi.post("/flock/places", v))) onSaved();
-  };
-  return (
-    <Sheet icon={Plus} title="Add a place for birds" about="Cages or a floor pen." onClose={onClose}>
-      <form className="f-form" onSubmit={save} noValidate>
-        <Choices required label="What kind?" value={kind} onChange={setKind} options={[{ value: "cage_row", label: "Cages", hint: "Rows one above the other" }, { value: "floor_pen", label: "Floor pen", hint: "Birds walk on the floor" }]} />
-        <TextField required label="Name" value={house} onChange={setHouse} placeholder={kind === "cage_row" ? "e.g. Cage house 1" : "e.g. Back pen"} error={errorFor("house")} />
-        {kind === "cage_row" && (
-          <>
-            <Choices required label="Do birds live on both sides?" value={sides} onChange={setSides} options={[{ value: "both", label: "Both sides" }, { value: "one", label: "One side" }]} />
-            <NumberField required label="Rows on each side" hint="Row 1 is the top row." value={rows} onChange={setRows} min={1} error={errorFor("rows")} />
-          </>
-        )}
-        <FormError>{otherError("house", "rows")}</FormError>
-        <Submit busy={busy} about={house}>Add</Submit>
-      </form>
-    </Sheet>
-  );
-}
-
 function Legend({ cells }: { cells: Cell[] }) {
   const birds = cells.filter((c) => c.birds > 0);
   return (
@@ -83,10 +52,9 @@ function GroupCard({ group, places, manages, flash, open }: { group: Group; plac
       <header className="fa-card-head">
         <span className="fa-icon status"><Bird size={22} aria-hidden="true" /></span>
         <h2>{group.name}</h2>
-        {group.demo && <Demo />}
-        {group.provisional && <NotConfirmed />}
       </header>
-      <p className="fa-big">{count(group.birds)} <span>{group.birds === 1 ? "bird" : "birds"}{group.laying > 0 && `, ${count(group.laying)} laying`}</span></p>
+      <p className="fa-big">{count(group.birds)} <span>{group.birds === 1 ? "bird" : "birds"}</span></p>
+      <p className="fa-facts"><span>Laying: {count(group.laying)}</span>{group.provisional && <span>Count: estimate</span>}</p>
       {cells.length > 0 && (
         <>
           <CageMap label={`Where ${group.name} lives`} cells={cells} flash={flash} onTap={(cell) => (manages || cell.birds > 0) && open({ sheet: "record", group, placeId: cell.id })} />
@@ -99,36 +67,6 @@ function GroupCard({ group, places, manages, flash, open }: { group: Group; plac
         <button type="button" className="f-btn" onClick={() => open({ sheet: "history", group })}>History</button>
         {manages && <button type="button" className="f-btn f-btn-icon" onClick={() => open({ sheet: "group", group })} aria-label={`Edit ${group.name}`}><Pencil size={20} aria-hidden="true" /></button>}
       </div>
-    </section>
-  );
-}
-
-function Places({ places, onAdd, onChanged }: { places: FarmPlace[]; onAdd: () => void; onChanged: () => void }) {
-  const setActive = async (place: FarmPlace, active: boolean) => {
-    try {
-      await farmApi.put(`/flock/places/${place.id}`, { active });
-      onChanged();
-    } catch (err) {
-      toast.error(errorMessage(err));
-    }
-  };
-  return (
-    <section className="fa-card" aria-label="Places for birds">
-      <header className="fa-card-head"><h2>Places for birds</h2></header>
-      {places.length === 0 ? <p className="fa-note">Add the cages and pens where birds live.</p> : (
-        <details className="fa-more">
-          <summary>{places.filter((p) => p.active).length} places in use</summary>
-          <ul className="fa-rows">
-            {places.map((p) => (
-              <li key={p.id} className={p.active ? "" : "off"}>
-                <span>{p.name}{!p.active && <small>Hidden</small>}</span>
-                <button type="button" className="f-link" onClick={() => void setActive(p, !p.active)} aria-label={`${p.active ? "Hide" : "Use again"}: ${p.name}`}>{p.active ? "Hide" : "Use again"}</button>
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      <div className="f-actions"><button type="button" className="f-btn" onClick={onAdd}><Plus size={20} aria-hidden="true" /> Add a place</button></div>
     </section>
   );
 }
@@ -157,7 +95,7 @@ export default function Flock() {
 
   return (
     <div className="fa">
-      <PageHeader title="Flock" subtitle="Your groups, where they live and what happened to them. Tap a row to record something there." actions={flock.data && flock.data.groups.length > 0 && (manages
+      <PageHeader title="Flock" subtitle="Groups and their cages · Tap a row to record" actions={flock.data && flock.data.groups.length > 0 && (manages
         ? <button type="button" className="f-btn f-btn-main" onClick={() => setOpen({ sheet: "group" })}><Plus size={19} aria-hidden="true" /> Add a group</button>
         : <button type="button" className="f-btn f-btn-main" onClick={() => setOpen({ sheet: "record" })}><Feather size={19} aria-hidden="true" /> Record dead birds</button>)} />
       <Loaded state={flock}>
@@ -178,7 +116,6 @@ export default function Flock() {
             )}
             <div className="fa-grid">
               {data.groups.map((g) => <GroupCard key={g.id} group={g} places={data.places} manages={manages} flash={flash} open={setOpen} />)}
-              {manages && <Places places={data.places} onAdd={() => setOpen({ sheet: "place" })} onChanged={() => void flock.reload()} />}
             </div>
             {open?.sheet === "record" && <RecordEvent flock={data} type={manages ? undefined : "death"} groupId={open.group?.id} placeId={open.placeId} onClose={close} onSaved={saved} />}
             {open?.sheet === "history" && <GroupHistory group={open.group} canCancel={manages} onClose={close} onChanged={() => void flock.reload()} />}
@@ -186,7 +123,6 @@ export default function Flock() {
         )}
       </Loaded>
       {open?.sheet === "group" && <GroupForm group={open.group} onClose={close} onSaved={() => saved()} />}
-      {open?.sheet === "place" && <PlaceForm onClose={close} onSaved={() => saved()} />}
     </div>
   );
 }

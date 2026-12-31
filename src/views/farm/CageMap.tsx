@@ -1,4 +1,4 @@
-import { Egg, PencilLine } from "lucide-react";
+import { Egg } from "lucide-react";
 import { count, LAYING_LABELS, type Cell } from "./flock-types";
 
 type Pick = { name: string; value: string; onPick: (id: string) => void; needsBirds: boolean };
@@ -6,19 +6,22 @@ type Props = { cells: Cell[]; onTap?: (cell: Cell) => void; pick?: Pick; flash?:
 
 const SIDE = { left: "Left side", right: "Right side" };
 
-/** The birds' homes drawn the way they stand: sides next to each other, top row at the top. To look at, tap, or choose from. */
+/**
+ * The birds' homes drawn the way they stand: sides next to each other, top row at the top. To look at, tap, or choose from.
+ * A row shows its number of birds only once somebody has counted it. An estimate for the group is split over its rows
+ * when it is entered, and those shares are nobody's count, so they are not shown (rule 14).
+ */
 export default function CageMap({ cells, onTap, pick, flash, label }: Props) {
   const houses = [...new Set(cells.map((c) => c.house))];
-  const mixed = cells.some((c) => c.birds > 0 && c.provisional) && cells.some((c) => c.birds > 0 && !c.provisional);
 
   const box = (cell: Cell) => {
-    const about = `${cell.name}, ${count(cell.birds)} birds${cell.birds > 0 && cell.laying ? `, ${LAYING_LABELS[cell.laying].toLowerCase()}` : ""}`;
+    const counted = cell.birds > 0 && !cell.provisional;
+    const about = `${cell.name}, ${cell.birds === 0 ? "empty" : counted ? `${count(cell.birds)} birds` : "not counted"}${cell.birds > 0 && cell.laying ? `, ${LAYING_LABELS[cell.laying].toLowerCase()}` : ""}`;
     const look = `cm-cell${cell.birds > 0 ? ` ${cell.laying ?? ""}` : " empty"}${cell.id === flash ? " flash" : ""}`;
     const inside = (
       <>
-        <b>{cell.birds > 0 ? count(cell.birds) : "Empty"}</b>
+        {cell.birds === 0 ? <b>Empty</b> : counted ? <b>{count(cell.birds)}</b> : cell.kind === "floor_pen" && cell.laying && <span className="cm-status">{LAYING_LABELS[cell.laying]}</span>}
         {cell.birds > 0 && cell.laying === "laying" && <Egg size={18} className="cm-egg" aria-hidden="true" />}
-        {mixed && cell.birds > 0 && cell.provisional && <PencilLine size={15} aria-label="Not confirmed" />}
       </>
     );
     if (pick) {

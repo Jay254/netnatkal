@@ -14,9 +14,9 @@ type Row = { side: 'left' | 'right' | null; row: number };
 const rows = (sides: Row['side'][]): Row[] => sides.flatMap((side) => [1, 2, 3, 4].map((row) => ({ side, row })));
 
 const GROUPS: { name: string; note: string; house: string; rows: Row[] | null; birds: number; laying: (r: Row | null) => Laying }[] = [
-  { name: 'Group A', note: 'Assumes birds are spread evenly over 8 rows', house: 'Group A cages', rows: rows(['left', 'right']), birds: 1000, laying: () => 'laying' },
-  { name: 'Group B', note: 'Assumes birds are spread evenly over 8 rows', house: 'Group B cages', rows: rows(['left', 'right']), birds: 1000, laying: () => 'laying' },
-  { name: 'Group C', note: 'Assumes birds are spread evenly over 4 rows. Only the top row is laying', house: 'Group C cages', rows: rows([null]), birds: 2000, laying: (r) => (r?.row === 1 ? 'laying' : 'not_laying') },
+  { name: 'Group A', note: null, house: 'Group A cages', rows: rows(['left', 'right']), birds: 1000, laying: () => 'laying' },
+  { name: 'Group B', note: null, house: 'Group B cages', rows: rows(['left', 'right']), birds: 1000, laying: () => 'laying' },
+  { name: 'Group C', note: null, house: 'Group C cages', rows: rows(['left', 'right']), birds: 2000, laying: (r) => (r?.row === 1 ? 'laying' : 'not_laying') },
   { name: 'Group D', note: 'Young hens on the floor. They will move into cages', house: 'Group D pen', rows: null, birds: 2000, laying: () => 'not_laying' },
 ];
 
