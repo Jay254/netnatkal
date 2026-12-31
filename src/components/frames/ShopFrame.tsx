@@ -22,7 +22,7 @@ function Frame({ children }: { children: ReactNode }) {
   const home = path === "/";
   const column = home ? "" : `mx-auto gap-5 px-5 py-8 print:max-w-none print:p-0 ${path === "/privacy" ? "max-w-[720px]" : "max-w-[520px]"}`;
   return (
-    <div className={`grid min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] tracking-[-.01em] print:bg-white ${home ? "bg-white text-coal [--f-line:#8A8A8A] [&_.f-btn-main:hover]:bg-coal-soft [&_.f-btn-main]:border-coal [&_.f-btn-main]:bg-coal" : "bg-cream text-shop-ink [--f-line:theme(colors.shop.field)]"} ${FORMS} ${FOCUS}`}>
+    <div className={`grid min-h-dvh grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] tracking-[-.01em] print:bg-white ${home ? "bg-white text-coal [--f-line:#8A8A8A] [&_.f-btn-main:hover]:bg-coal-soft [&_.f-btn-main]:border-coal [&_.f-btn-main]:bg-coal [&_.f-choice.on]:border-coal [&_.f-choice.on]:bg-coal [&_.f-choice.on]:shadow-none" : "bg-cream text-shop-ink [--f-line:theme(colors.shop.field)]"} ${FORMS} ${FOCUS}`}>
       <header className={`relative z-[2] print:hidden ${home ? "bg-snow" : "bg-white shadow-nav"}`}>
         <div className={`${BAR} min-h-[72px] py-2.5 lg:grid lg:min-h-24 lg:grid-cols-[1fr_auto_1fr]`}>
           <Link to="/" className="flex min-h-12 items-center gap-2.5 font-display text-[17px] font-bold leading-[1.15] sm:text-xl"><FarmMark size={48} /> {COMPANY}</Link>
