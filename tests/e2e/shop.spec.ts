@@ -21,13 +21,13 @@ test("a customer sees the price, makes an account and signs back in", async ({ p
 
   await page.getByRole("link", { name: "Akinyi, your details" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   await page.getByLabel("Phone number").fill("+254733000001");
-  await page.getByLabel("Your 6-number PIN").fill("719355");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("PIN or password").fill("719355");
+  await page.getByRole("button", { name: "Sign in to your account" }).click();
   await expect(page.getByRole("link", { name: "Akinyi, your details" })).toBeVisible();
 
   // Being a customer opens nothing on the farm side.
   await page.goto("/farm/flock");
-  await expect(page.getByRole("heading", { name: "Staff sign in" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
 });

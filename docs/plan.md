@@ -133,7 +133,7 @@ On a laptop the same items sit in the sidebar.
 - **Red means a real problem.** Every state also has an icon and a word.
 - **Charts** only where they answer a question: "Are we collecting fewer eggs than last week?", "Where did the eggs go?", "Cash or M-Pesa?"
 - Every screen is designed empty, loading, failed, offline and saved.
-- The `/login` page you have now becomes the staff sign-in at `/farm/login`. Customers get their own simpler one.
+- Everybody signs in at `/login`. A 6-number PIN is a customer, anything longer is staff; each goes to their own side. The accounts, cookies and server routes stay separate.
 
 ## 6. M-Pesa
 

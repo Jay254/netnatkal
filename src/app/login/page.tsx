@@ -1,6 +1,11 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { COMPANY } from "@shared/brand";
+import { CustomerProvider, StaffProvider } from "@/context/session";
+import Login from "@/views/auth/Login";
 
-/** The staff sign-in used to live here. */
+export const metadata: Metadata = { title: `${COMPANY}: sign in` };
+
+/** Outside both sides' layouts: customers and staff share this page. */
 export default function Page() {
-  redirect("/farm/login");
+  return <StaffProvider><CustomerProvider><Login /></CustomerProvider></StaffProvider>;
 }

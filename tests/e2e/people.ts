@@ -7,10 +7,10 @@ export const MANAGER = demo("manager");
 export const WORKER = demo("worker");
 
 export async function signIn(page: Page, who: { phone: string; password: string }) {
-  await page.goto("/farm/login");
-  await page.getByLabel("Email or phone").fill(who.phone);
-  await page.getByLabel("Password", { exact: true }).fill(who.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.goto("/login");
+  await page.getByLabel("Phone number").fill(who.phone);
+  await page.getByLabel("PIN or password").fill(who.password);
+  await page.getByRole("button", { name: "Sign in to your account" }).click();
 }
 
 export async function signInTo(page: Page, who: { phone: string; password: string }) {

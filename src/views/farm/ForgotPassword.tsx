@@ -55,7 +55,7 @@ const ForgotPassword = () => {
       <AuthLayout>
         <h1>Password changed</h1>
         <p className="lg-lead">Sign in with your new password.</p>
-        <Link to="/farm/login" className="lg-submit" style={{ marginTop: 28 }}>Go to sign in</Link>
+        <Link to="/login?next=/farm" className="lg-submit" style={{ marginTop: 28 }}>Go to sign in</Link>
       </AuthLayout>
     );
   }
@@ -97,7 +97,7 @@ const ForgotPassword = () => {
         {step === "code" && button("Continue", "Checking…")}
         {step === "password" && button("Save password", "Saving…")}
       </form>
-      <p className="lg-help"><Link to="/farm/login" className="lg-link">Back to sign in</Link></p>
+      <p className="lg-help"><Link to="/login?next=/farm" className="lg-link">Back to sign in</Link></p>
     </AuthLayout>
   );
 };

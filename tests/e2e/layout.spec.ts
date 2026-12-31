@@ -1,7 +1,7 @@
 import { devices, expect, test, type Page } from "@playwright/test";
 import { MANAGER, OWNER, signInTo, WORKER } from "./people";
 
-const SHOP = ["/", "/signin", "/signup", "/privacy"];
+const SHOP = ["/", "/login", "/signup", "/privacy"];
 const FARM = ["/farm", "/farm/eggs", "/farm/flock", "/farm/health", "/farm/staff", "/farm/settings", "/farm/account",
   "/farm/sell", "/farm/orders", "/farm/sales", "/farm/customers", "/farm/stores", "/farm/buying", "/farm/suppliers", "/farm/expenses", "/farm/reports", "/farm/attendance", "/farm/activity"];
 
