@@ -1,4 +1,4 @@
-import { Check, Egg, Plus, Warehouse } from "lucide-react";
+import { Egg, Plus, Warehouse } from "lucide-react";
 import { formatEggs, modeOn } from "@shared/eggs";
 import { formatMoment } from "@shared/time";
 import { traysOf } from "./dashboard-parts";
@@ -17,29 +17,29 @@ export default function EggToday({ eggs, ready, onRecord }: { eggs: EggsNow; rea
         <li className="db-stat">
           <div className="db-stat-top">
             <div>
-              <p className="db-stat-label">In the store now</p>
+              <p className="db-stat-label">In store</p>
               {eggs.stock < 0
-                ? <p className="ep-below"><b>{formatEggs(-eggs.stock)} below zero.</b> Something isn&apos;t entered yet. Enter it, or count the store.</p>
+                ? <p className="ep-below"><b>Below zero: {formatEggs(-eggs.stock)}</b> · Check entries or count store</p>
                 : <p className="db-stat-value es-trays">{store.value} <small className="after">{store.suffix}</small></p>}
             </div>
             <span className="db-chip tone-gold" aria-hidden="true"><Warehouse size={21} /></span>
           </div>
           <div className="db-stat-meta">
-            <span>{eggs.lastCount ? `Counted ${formatMoment(eggs.lastCount.at)} by ${eggs.lastCount.by}` : "Not counted yet, so this may be wrong"}</span>
-            {eggs.held > 0 && <span>{formatEggs(eggs.held)} more are held back and not for sale</span>}
+            {eggs.lastCount ? <span>Last count: {formatMoment(eggs.lastCount.at)} · {eggs.lastCount.by}</span> : <><span>Last count: none</span><span>Figure: estimate</span></>}
+            {eggs.held > 0 && <span>Held back (not for sale): {formatEggs(eggs.held)}</span>}
           </div>
         </li>
         <li className="db-stat">
           <div className="db-stat-top">
             <div>
               <p className="db-stat-label">Collected today</p>
-              {done.length ? <p className="db-stat-value">{good.value} <small className="after">{good.suffix}</small></p> : <p className="ep-none">Not recorded yet</p>}
+              <p className="db-stat-value">{good.value} <small className="after">{good.suffix}</small></p>
             </div>
             <span className="db-chip tone-green" aria-hidden="true"><Egg size={21} /></span>
           </div>
           <div className="db-stat-meta">
-            {done.length > 0 && <span className="ep-ok"><Check size={16} aria-hidden="true" /> Recorded by {[...new Set(eggs.collections.map((c) => c.enteredBy))].join(", ")}{broken > 0 && `, ${broken} broken`}</span>}
-            {(!done.length || perGroup) && <button type="button" className="f-btn" disabled={!ready} onClick={onRecord}><Plus size={18} aria-hidden="true" /> {done.length ? "Record another group" : "Record today's eggs"}</button>}
+            {done.length > 0 ? <span>Recorded by: {[...new Set(eggs.collections.map((c) => c.enteredBy))].join(", ")}{broken > 0 && ` · Broken: ${broken}`}</span> : <span>Status: not recorded</span>}
+            {done.length > 0 && perGroup && <button type="button" className="f-btn" disabled={!ready} onClick={onRecord}><Plus size={18} aria-hidden="true" /> Record another group</button>}
           </div>
         </li>
       </ul>

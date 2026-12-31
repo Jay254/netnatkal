@@ -11,7 +11,7 @@ import { Trays } from "./EggTable";
 import type { EggDay } from "./eggs-types";
 import { kes } from "./flock-types";
 
-const APPROVAL = { pending: "Waiting for approval", approved: "Approved", declined: "Not approved" };
+const APPROVAL = { pending: "pending", approved: "approved", declined: "declined" };
 function dayName(day: string) {
   const today = farmDay();
   if (day === today) return "Today";
@@ -26,17 +26,17 @@ const change = (e: DayEntry) => (e.type === "count" ? e.difference : e.eggs) ?? 
 function details(e: DayEntry): ReactNode[] {
   const c = e.collection;
   const lines: ReactNode[] = [];
-  if (e.type === "count" && !e.isOpening && !e.voided) lines.push(e.difference === 0 ? "Matches the record" : `${formatEggs(Math.abs(e.difference!))} ${e.difference! > 0 ? "more" : "fewer"} than the record`);
-  if (c && c.broken > 0) lines.push(`${c.broken} broken while collecting`);
-  if (e.type === "collected" && e.held !== null) lines.push(`${formatEggs(e.held)} held, not in the store: a medicine is wearing off`);
-  if (e.type === "thrown_away") lines.push(`${formatEggs(Math.abs(e.held!))} thrown away`);
+  if (e.type === "count" && !e.isOpening && !e.voided) lines.push(`Count vs record: ${e.difference === 0 ? "matches" : `${e.difference! > 0 ? "+" : "−"}${formatEggs(Math.abs(e.difference!))}`}`);
+  if (c && c.broken > 0) lines.push(`Broken at collection: ${c.broken}`);
+  if (e.type === "collected" && e.held !== null) lines.push(`Held (medicine withdrawal): ${formatEggs(e.held)}`);
+  if (e.type === "thrown_away") lines.push(`Thrown away: ${formatEggs(Math.abs(e.held!))}`);
   if (e.treatment) lines.push(e.treatment);
   if (c?.place) lines.push(c.place);
-  if (e.reason) lines.push(`${e.reason}${e.gift?.value != null ? `, worth ${kes(e.gift.value)}` : ""}`);
-  if (e.gift) lines.push(`${APPROVAL[e.gift.approval]}${e.gift.approvedBy && e.gift.approval !== "pending" ? ` by ${e.gift.approvedBy}` : ""}${e.gift.approvalNote ? `: ${e.gift.approvalNote}` : ""}`);
+  if (e.reason) lines.push(`Reason: ${e.reason}${e.gift?.value != null ? ` · Value: ${kes(e.gift.value)}` : ""}`);
+  if (e.gift) lines.push(`Approval: ${APPROVAL[e.gift.approval]}${e.gift.approvedBy && e.gift.approval !== "pending" ? ` · ${e.gift.approvedBy}` : ""}${e.gift.approvalNote ? ` · ${e.gift.approvalNote}` : ""}`);
   if (e.note) lines.push(`“${e.note}”`);
   if (e.overrideReason) lines.push(`Below zero allowed: ${e.overrideReason}`);
-  if (e.voided) lines.push(<><b>Cancelled</b>{e.voided.by && ` by ${e.voided.by}`}: {e.voided.reason}</>);
+  if (e.voided) lines.push(<><b>Cancelled:</b>{e.voided.by && ` ${e.voided.by} ·`} {e.voided.reason}</>);
   return lines;
 }
 
@@ -57,7 +57,7 @@ function Row({ e, canCancel, onChanged }: { e: DayEntry; canCancel: boolean; onC
       </td>
       <td className="wide el-who">
         <p>{by ?? e.enteredBy} {e.demo && <Demo />}</p>
-        {((by && by !== e.enteredBy) || (lateBy > 3_600_000 && !e.demo)) && <p>Entered{by && by !== e.enteredBy && ` by ${e.enteredBy}`}{lateBy > 3_600_000 && !e.demo && ` ${formatMoment(e.enteredAt)}`}</p>}
+        {((by && by !== e.enteredBy) || (lateBy > 3_600_000 && !e.demo)) && <p>Entered by: {e.enteredBy}{lateBy > 3_600_000 && !e.demo && ` · ${formatMoment(e.enteredAt)}`}</p>}
       </td>
       <td className="num wide"><Trays n={Math.max(0, n)} /></td>
       <td className="num wide"><Trays n={Math.max(0, -n)} /></td>
@@ -75,9 +75,9 @@ export default function EggLedger({ day, onDay, record, canCancel, onChanged }: 
   return (
     <section className="fa-card el" id="egg-day" aria-label="Egg record">
       <header className="et-head">
-        <div><h2>{dayName(day)}</h2><p className="fa-card-sub">Every entry of the day, in trays, and what was left in the store after it.</p></div>
+        <div><h2>{dayName(day)}</h2></div>
         <div className="et-tools">
-          <button type="button" className="f-btn" onClick={() => onDay(addDays(day, -1))}><ChevronLeft size={18} aria-hidden="true" /> Day before</button>
+          <button type="button" className="f-btn" onClick={() => onDay(addDays(day, -1))}><ChevronLeft size={18} aria-hidden="true" /> Previous day</button>
           <button type="button" className="f-btn" disabled={day >= today} onClick={() => onDay(addDays(day, 1))}>Next day <ChevronRight size={18} aria-hidden="true" /></button>
         </div>
       </header>
@@ -94,14 +94,14 @@ export default function EggLedger({ day, onDay, record, canCancel, onChanged }: 
                     <colgroup><col className="c-time wide" /><col /><col className="c-who wide" /><col className="c-n wide" /><col className="c-n wide" /><col className="c-n narrow" /><col className="c-n" /></colgroup>
                     <thead><tr><th scope="col" className="wide">Time</th><th scope="col">Entry</th><th scope="col" className="wide">By</th><th scope="col" className="num wide">In</th><th scope="col" className="num wide">Out</th><th scope="col" className="num narrow">In or out</th><th scope="col" className="num">In store</th></tr></thead>
                     <tbody>
-                      <tr className="el-start"><td className="wide" /><th scope="row">Start of the day</th><td className="wide" /><td className="wide" /><td className="wide" /><td className="narrow" /><td className="num strong"><Trays n={d.opening} zero /></td></tr>
-                      {d.entries.length === 0 && <tr><td className="wide" /><td className="el-what"><p>Nothing was recorded on this day.</p></td><td className="wide" /><td className="wide" /><td className="wide" /><td className="narrow" /><td /></tr>}
+                      <tr className="el-start"><td className="wide" /><th scope="row">Opening stock</th><td className="wide" /><td className="wide" /><td className="wide" /><td className="narrow" /><td className="num strong"><Trays n={d.opening} zero /></td></tr>
+                      {d.entries.length === 0 && <tr><td className="wide" /><td className="el-what"><p>No entries</p></td><td className="wide" /><td className="wide" /><td className="wide" /><td className="narrow" /><td /></tr>}
                       {[...d.entries].reverse().map((e) => <Row key={e.id} e={e} canCancel={canCancel} onChanged={onChanged} />)}
                     </tbody>
-                    <tfoot><tr className="total"><td className="wide" /><th scope="row">{day === today ? "In store now" : "End of the day"}</th><td className="wide" /><td className="num wide"><Trays n={came} /></td><td className="num wide"><Trays n={left} /></td><td className="num narrow"><Trays n={came - left} signed /></td><td className="num strong"><Trays n={d.closing} zero /></td></tr></tfoot>
+                    <tfoot><tr className="total"><td className="wide" /><th scope="row">Closing stock</th><td className="wide" /><td className="num wide"><Trays n={came} /></td><td className="num wide"><Trays n={left} /></td><td className="num narrow"><Trays n={came - left} signed /></td><td className="num strong"><Trays n={d.closing} zero /></td></tr></tfoot>
                   </table>
                 </div>
-                {(d.collectedHeld > 0 || d.thrownAway > 0) && <p className="fa-note">Because of a medicine, {formatEggs(d.collectedHeld)} went to the held eggs instead of the store{d.thrownAway > 0 && `, and ${formatEggs(d.thrownAway)} were thrown away`}.</p>}
+                {(d.collectedHeld > 0 || d.thrownAway > 0) && <p className="fa-note">Held (medicine withdrawal): {formatEggs(d.collectedHeld)}{d.thrownAway > 0 && ` · Thrown away: ${formatEggs(d.thrownAway)}`}</p>}
               </>
             );
           }}

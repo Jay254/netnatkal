@@ -10,7 +10,7 @@ Read [docs/plan.md](docs/plan.md) before building. Record decisions in [docs/dec
 - Run lint, type checks and tests before calling a slice done. Say plainly what is unfinished.
 
 ## Domain rules. Do not break these
-1. Eggs are stored as whole eggs. A tray is 30. Show "52 trays + 14 eggs". Never store decimal trays. People type trays first; eggs of a part tray only when they say one tray isn't full.
+1. Eggs are stored as whole eggs. A tray is 30. Show "52 trays + 14 eggs". Never store decimal trays. Forms ask for full trays and the eggs of a part tray side by side.
 2. Money is whole shillings (integers).
 3. Prices have history. A sale keeps the price it used.
 4. Egg stock is the sum of ledger movements. Nobody edits a stock figure.

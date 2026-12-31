@@ -121,8 +121,6 @@
 .fa-tile b { font-size: 16.5px; font-weight: 700; }
 .fa-tile small { font-size: 14.5px; color: var(--ink-2); }
 @media (min-width: 560px) { .fa-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.fa-when { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; padding: 8px 16px; min-height: 60px; border-radius: 14px; background: var(--surface-3); }
-.fa-when small { display: block; font-size: 14.5px; color: var(--ink-2); }
 
 /* ── Staff: SmartPOS's table; the name's button covers its whole row ── */
 .fa-people tbody tr { position: relative; }
@@ -467,8 +465,8 @@ label.cm-cell.off { cursor: default; opacity: .6; }
 .eg-table small { display: block; font-size: 13px; color: var(--ink-2); }
 .eg-table .narrow { display: none; }
 .et-n { display: inline-block; text-align: right; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.et-n b { display: block; font-weight: 500; }
-.et-n i { display: block; font-size: 13.5px; font-style: normal; color: var(--ink-2); }
+.et-n b { font-weight: 500; }
+.et-n i { font-size: 13.5px; font-style: normal; color: var(--ink-2); }
 .et-n.none b { color: var(--muted); }
 .eg-table :is(.strong, tfoot) .et-n b { font-weight: 750; }
 
@@ -500,7 +498,6 @@ label.cm-cell.off { cursor: default; opacity: .6; }
 
 /* The chosen day as a ledger */
 .el { scroll-margin-top: 80px; }
-.el-body { min-height: 260px; }
 .el .c-time { width: 76px; } .el .c-who { width: 22%; } .el .c-n { width: 13%; }
 .el p { margin: 0; }
 .el tbody tr > * { padding-block: 11px; vertical-align: top; }

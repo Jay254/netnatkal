@@ -8,11 +8,9 @@ const record = (page: Page) => page.getByRole("region", { name: "Egg record" });
 const total = (page: Page) => record(page).locator(".total");
 /** Opens a day in the table: 0 is today. */
 const openDay = (page: Page, ago: number) => page.locator(".et-day").nth(ago).click();
-/** Trays, and eggs of a tray that isn't full: that field opens on request. */
+/** Full trays, and the eggs of a part tray beside them. */
 const eggs = async (page: Page, trays: string, loose: string) => {
-  const part = sheet(page).getByRole("button", { name: "One tray isn't full" });
-  if (loose && await part.isVisible()) await part.click();
-  await sheet(page).getByLabel(/^(Full trays|Trays)$/).fill(trays);
+  await sheet(page).getByLabel("Full trays", { exact: true }).fill(trays);
   if (loose) await sheet(page).getByLabel("Eggs in a part tray", { exact: true }).fill(loose);
 };
 
@@ -191,7 +189,7 @@ test("a customer orders and pays; staff check, pack and hand over", async ({ pag
 
   const manager = await (await browser.newContext()).newPage();
   await signInTo(manager, MANAGER);
-  await expect(manager.getByText("Online payments to check")).toBeVisible();
+  await expect(manager.getByText(/M-Pesa codes to check: \d+/)).toBeVisible();
   await manager.goto("/farm/orders");
   await manager.getByRole("button", { name: "Check payment" }).click();
   await expect(sheet(manager).getByLabel("M-Pesa code")).toHaveValue("TLT5AB12CD");

@@ -70,7 +70,7 @@ export default function EggsOut({ eggs, onClose, onSaved }: { eggs: EggsNow; onC
     <Sheet icon={Icon} title={label} onClose={onClose} about={`In the store now: ${formatEggs(eggs.stock)}`} onBack={() => { setKind(null); setPicked(null); clear(); }}>
       <form className="f-form" onSubmit={save} noValidate>
         <Section icon={Icon} title="How many, and why" step="The eggs" done={total !== null && Boolean(picked) && (kind !== "gift" || Boolean(recipient.trim()))}>
-          <EggsField required few={kind !== "gift"} label="How many?" value={amount} onChange={setAmount} error={errorFor("eggs")} />
+          <EggsField required label="How many?" value={amount} onChange={setAmount} error={errorFor("eggs")} />
           {kind === "gift" && <TextField required label="Who got them?" placeholder="e.g. Mama Njeri" value={recipient} onChange={setRecipient} autoComplete="off" error={errorFor("recipient")} />}
           <Choices required label={ask} value={picked} options={[...reasons, OTHER].map((r) => ({ value: r, label: r }))} onChange={setPicked} error={picked === OTHER ? undefined : errorFor("reason")} />
           {picked === OTHER && <TextField required label="Say what" value={typed} onChange={setTyped} maxLength={100} error={errorFor("reason")} autoFocus />}

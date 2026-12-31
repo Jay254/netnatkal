@@ -28,7 +28,6 @@ export default function CollectEggs({ eggs, flock, onClose, onSaved }: { eggs: E
   const [apart, setApart] = useState(false);
   const [askRow, setAskRow] = useState(false);
   const [collectedById, setCollectedById] = useState(user?.id ?? "");
-  const [askWho, setAskWho] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [checked, setChecked] = useState<number | null>(null);
   const when = useWhen();
@@ -90,11 +89,9 @@ export default function CollectEggs({ eggs, flock, onClose, onSaved }: { eggs: E
           <NumberField label="Broken eggs" hint="Broken while collecting. They aren't counted as good eggs." value={broken} onChange={setBroken} error={errorFor("broken")} />
         </Section>
         <Section icon={UserRound} title="Who and when" done="auto">
-          {askWho ? (
-            <SelectField label="Who collected them?" value={collectedById} onChange={setCollectedById} error={errorFor("collectedById")}>
-              {eggs.collectors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </SelectField>
-          ) : <p className="fa-when"><span>Collected by <b>you</b></span><button type="button" className="f-link" onClick={() => setAskWho(true)}>Someone else</button></p>}
+          <SelectField label="Who collected them?" value={collectedById} onChange={setCollectedById} error={errorFor("collectedById")}>
+            {eggs.collectors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </SelectField>
           <WhenField when={when} error={errorFor("happenedAt")} />
           <NoteField value={note} onChange={setNote} error={errorFor("note")} />
         </Section>
