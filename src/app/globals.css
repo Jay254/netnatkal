@@ -6,7 +6,6 @@
 @import "../styles/forms.css";
 @import "../styles/farm.css";
 @import "../styles/dashboard.css";
-@import "../styles/shop.css";
 
 @tailwind base;
 @tailwind components;

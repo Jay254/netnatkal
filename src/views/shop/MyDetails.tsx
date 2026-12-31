@@ -7,6 +7,7 @@ import { errorMessage, shopApi } from "@/services/api";
 import { toast } from "@/services/toast";
 import PinField from "./PinField";
 import SignedIn from "./SignedIn";
+import { Heading, ShopCard, Soft, Title } from "./ui";
 
 function NameForm({ user }: { user: CustomerUser }) {
   const { signedIn } = useCustomer();
@@ -51,8 +52,8 @@ export default function MyDetails() {
   const { signOut } = useCustomer();
   return (
     <SignedIn>{(user) => <>
-      <section className="sh-card"><h1>Your details</h1><p className="sh-alt">Phone: <b>{user.phone}</b></p><NameForm user={user} /></section>
-      <section className="sh-card"><h2>Change your PIN</h2><PinForm /></section>
+      <ShopCard><Title>Your details</Title><Soft>Phone: <b>{user.phone}</b></Soft><NameForm user={user} /></ShopCard>
+      <ShopCard><Heading>Change your PIN</Heading><PinForm /></ShopCard>
       <button type="button" className="f-btn" onClick={() => signOut().catch((err) => toast.error(errorMessage(err)))}>Sign out</button>
     </>}</SignedIn>
   );

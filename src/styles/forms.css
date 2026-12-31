@@ -92,7 +92,7 @@ fieldset.f-field > .f-label { margin-bottom: 7px; }
 .f-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .f-actions > * { flex: 1 1 auto; }
 .f-inset { gap: 14px; padding: 16px; border-radius: 12px; background: var(--surface-3); }
-:is(.f-btn, .f-step, .f-link, .f-close, .f-tick input, .fa-steps a, .fa summary, .sh a, .fa-log, .fa-tile, .fa-do, .fa-panel a, .fa-people button, button.cm-cell):focus-visible, .f-choice:has(:focus-visible), label.cm-cell:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+:is(.f-btn, .f-step, .f-link, .f-close, .f-tick input, .fa-steps a, .fa summary, .fa-log, .fa-tile, .fa-do, .fa-panel a, .fa-people button, button.cm-cell):focus-visible, .f-choice:has(:focus-visible), label.cm-cell:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 .f-tag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; font-size: 13.5px; font-weight: 600; white-space: nowrap; }
 .f-tag-amber { background: #FBEBC8; color: #6B4300; }

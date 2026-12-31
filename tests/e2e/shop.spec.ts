@@ -4,7 +4,7 @@ test("a customer sees the price, makes an account and signs back in", async ({ p
   await page.goto("/");
   await expect(page.getByText(/a tray of 30 eggs/)).toBeVisible();
   await page.getByRole("button", { name: "How many trays?: 1 more" }).click();
-  await expect(page.locator(".sh-total")).toContainText("60 eggs");
+  await expect(page.getByTestId("order-total")).toContainText("60 eggs");
 
   await page.getByRole("link", { name: "Sign in", exact: true }).click();
   await page.getByRole("link", { name: "Make an account" }).click();
