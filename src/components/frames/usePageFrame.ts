@@ -14,7 +14,10 @@ export function usePageFrame() {
   const { pathname } = useLocation();
   useCommitLocationState();
   useIsomorphicLayoutEffect(() => {
-    window.scrollTo(0, 0);
+    // An address such as /#order opens at that part of the page.
+    const part = window.location.hash && document.getElementById(window.location.hash.slice(1));
+    if (part) part.scrollIntoView();
+    else window.scrollTo(0, 0);
   }, [pathname]);
   return pathname;
 }

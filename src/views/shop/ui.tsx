@@ -3,9 +3,6 @@ import { MapPin } from "lucide-react";
 
 /* The customer side's few building blocks, in Tailwind. The rules behind them are in DESIGN.md. */
 
-/** Lines the first page's bands up with each other: one column, then the full width on a computer. */
-export const WIDE = "mx-auto w-full max-w-xl px-5 lg:max-w-[1120px]";
-
 export function ShopCard({ children, className = "", label }: { children: ReactNode; className?: string; label?: string }) {
   return <section aria-label={label} className={`relative z-[1] grid grid-cols-[minmax(0,1fr)] gap-5 rounded-xl bg-white p-5 shadow-card sm:p-7 ${className}`}>{children}</section>;
 }

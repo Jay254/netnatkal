@@ -97,9 +97,13 @@ const config = {
 
         brand: { DEFAULT: "#1F5A3A", dark: "#174730", deep: "#103524", light: "#E6F0EA", bright: "#2F8557", yolk: "#F5B82E", comb: "#D2402B" },
         page: "#F4F7F5",
-        // Customer side (DESIGN.md): the cream page, its warm text and lines, and the egg trays
+        // Customer side (DESIGN.md): the cream page, its warm text and lines
         cream: "#FFF6DF",
-        shop: { ink: "#2A1F0A", brown: "#6B4300", line: "#EBD9A6", field: "#9A8557", tray: "#A9713B", fold: "#8A5826" },
+        shop: { ink: "#2A1F0A", brown: "#6B4300", line: "#EBD9A6", field: "#9A8557" },
+        // The first page: near-black bands, the off-white behind the top photo, and a pale red
+        coal: { DEFAULT: "#1A1A1A", soft: "#242424", panel: "#1C1C1C", deep: "#161618" },
+        snow: "#FAFAFA",
+        blush: "#FDF1F1",
         ink: { DEFAULT: "#15211B", 2: "#3D4A44" },
 
         // shadcn/ui tokens (components/ui/*), as fixed colours from the design system
@@ -126,8 +130,6 @@ const config = {
         card: "0 0 .5px rgba(0,0,0,.14), 0 1px 1px rgba(0,0,0,.24)",
         nav: "0 1px 3px rgba(0,0,0,.1), 0 2px 2px rgba(0,0,0,.06), 0 0 2px rgba(0,0,0,.07)",
       },
-      keyframes: { "tray-drop": { from: { transform: "translateY(-14px)" } } },
-      animation: { "tray-drop": "tray-drop .32s cubic-bezier(.3,1.5,.5,1)" },
       borderRadius: {
         lg: "10px",
         md: "8px",

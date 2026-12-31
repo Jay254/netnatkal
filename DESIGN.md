@@ -2,6 +2,8 @@
 
 How the app should look. The shapes, spacing and type sizes follow the Starbucks file in [awesome-design-md](https://github.com/voltagent/awesome-design-md) (MIT licence). The colours, fonts, hen and logo are the farm's own.
 
+The first page (`/`) is the exception: it follows a layout the owner chose, described at the end.
+
 The customer side follows this. The staff side still uses `src/styles` and moves over in later slices.
 
 ## Rules
@@ -16,7 +18,7 @@ The customer side follows this. The staff side still uses `src/styles` and moves
 |---|---|---|
 | `brand` | #1F5A3A | Page titles, filled buttons, links |
 | `brand-deep` | #103524 | The band at the bottom, with white text |
-| `brand-yolk` | #F5B82E | The top band of the first page, and small accents on dark green |
+| `brand-yolk` | #F5B82E | Small accents on dark green |
 | `cream` | #FFF6DF | The page behind the cards |
 | `white` | #FFFFFF | Cards and the top bar |
 | `shop-ink` | #2A1F0A | Text. Never pure black |
@@ -30,8 +32,6 @@ Schibsted Grotesk (`font-display`) for headings and money, Inter Tight for the r
 
 | For | Size | Weight |
 |---|---|---|
-| First page headline | 36 to 76px | 600 |
-| Section heading on the first page | 32px, 45px on a computer | 600 |
 | Page title on a card | 26px | 600, green |
 | Second heading | 19 to 20px | 600 |
 | Text | 16px, never under 14px | 400 |
@@ -44,3 +44,13 @@ Schibsted Grotesk (`font-display`) for headings and money, Inter Tight for the r
 - **Top bar:** white with `shadow-nav`, 64px on phones and 80px on computers.
 - **Touch:** fields and form buttons are 56px on phones, everything else you tap is at least 44px.
 - **Focus:** a 3px outline, dark on light and white on dark green.
+
+## The first page
+
+Measured from the owner's design, 1440px wide. Its pieces are in `src/views/shop/landing.tsx`.
+
+- **Colours:** white and `snow` #FAFAFA, near-black bands (`coal`, `coal-panel`, `coal-deep`), `brand-comb` for the small red labels, `blush` for pale red. Buttons are black or white pills.
+- **Type:** headline 38 to 64px at weight 500, section headings 34px and 48px at weight 600, text 16 to 17px on 27px lines.
+- **Order of the bands:** photo with the headline, three photo cards with the middle one raised 36px, photo and steps side by side, table of facts around a photo, questions over a dotted map of Kenya, the order card on a photo, black footer.
+- **Photos:** `public/photos`, from Pexels (free for commercial use, no credit needed). They are stand-ins until we have pictures of our own farm.
+- Never add made-up customers, quotes or numbers.
