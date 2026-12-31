@@ -165,6 +165,8 @@
 .cm-cell.empty { border-style: dashed; background: transparent; }
 .cm-cell.empty b { font-size: 15px; font-weight: 500; color: var(--muted); }
 .cm-egg { fill: #fff; color: #8A6208; }
+.cm-cell .cm-status { font-size: 15px; font-weight: 500; color: var(--ink-2); }
+.fa .fa-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: -6px 0 0; font-size: 15px; color: var(--ink-2); }
 .cm-pen .cm-cell { min-height: 84px; border: 2px dashed #A98A4E; border-radius: 16px; background: #FBF7EC; }
 .cm-pen .cm-cell.laying { background: #FDEBB8; }
 .cm-pen .cm-cell b { font-size: 24px; }
