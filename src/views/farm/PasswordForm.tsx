@@ -7,7 +7,7 @@ import { farmApi } from "@/services/api";
 import { toast } from "@/services/toast";
 
 /** Change your own password. Other phones signed in to this account are signed out. */
-export default function PasswordForm({ currentLabel = "Current password" }: { currentLabel?: string }) {
+export default function PasswordForm({ currentLabel = "Current password", onDone }: { currentLabel?: string; onDone?: () => void }) {
   const { user, signedIn } = useStaff();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -22,6 +22,7 @@ export default function PasswordForm({ currentLabel = "Current password" }: { cu
       setNext("");
       toast.success("Password changed");
       if (updated) signedIn(updated);
+      onDone?.();
     }
   };
   return (

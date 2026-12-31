@@ -20,7 +20,7 @@ function Frame({ children }: { children: ReactNode }) {
   const { user, status } = useCustomer();
   // The first page has bands across the whole screen. The others are one narrow column.
   const home = path === "/";
-  const column = home ? "" : `mx-auto gap-5 px-5 py-8 print:max-w-none print:p-0 ${path === "/privacy" ? "max-w-[720px]" : "max-w-[520px]"}`;
+  const column = home ? "" : `mx-auto gap-5 px-5 py-8 print:max-w-none print:p-0 ${{ "/privacy": "max-w-[720px]", "/account": "max-w-[936px]" }[path] ?? "max-w-[520px]"}`;
   return (
     <div className={`grid min-h-dvh bg-sky grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr_auto] tracking-[-.01em] print:bg-white ${home ? "text-coal [--f-line:#8A8A8A] [&_.f-btn-main:hover]:bg-coal-soft [&_.f-btn-main]:border-coal [&_.f-btn-main]:bg-coal [&_.f-choice.on]:border-coal [&_.f-choice.on]:bg-coal [&_.f-choice.on]:shadow-none" : "text-shop-ink [--f-line:theme(colors.shop.field)]"} ${FORMS} ${FOCUS}`}>
       <header className="relative z-[2] print:hidden">
