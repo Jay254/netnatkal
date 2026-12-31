@@ -273,7 +273,7 @@ export const businessSchema = z.object({
     .refine((v) => v === null || /^[A-Z]\d{9}[A-Z]$/.test(v), "A KRA PIN looks like A123456789B"),
   vetName: optionalText(80),
   vetPhone: optionalPhone,
-  /** Customers can order online only when there is a Till to pay to. */
+  /** Without a Till, online orders are paid at the farm (cash, or M-Pesa Send Money or Pochi la Biashara); with one, customers can also pay to it as they order. */
   till: z.string().trim().nullish().transform((v) => v || null)
     .refine((v) => v === null || /^\d{5,7}$/.test(v), "A Till number has 5 to 7 digits"),
 });

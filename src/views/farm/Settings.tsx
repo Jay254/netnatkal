@@ -79,7 +79,7 @@ function BusinessForm({ business, onSaved }: { business: Business; onSaved: () =
       </Section>
       <Section icon={Smartphone} title="Tax and payment" done={Boolean(kraPin && till)}>
         <TextField half label="KRA PIN (optional)" placeholder="e.g. P051234567X" value={kraPin} onChange={setKraPin} autoCapitalize="characters" error={errorFor("kraPin")} />
-        <TextField half label="M-Pesa Till number (optional)" placeholder="123456" inputMode="numeric" value={till} onChange={setTill} hint="Customers can order online once this is filled in. They pay to it and send you the code." error={errorFor("till")} />
+        <TextField half label="M-Pesa Till number (optional)" placeholder="123456" inputMode="numeric" value={till} onChange={setTill} hint="Customers can already order online and pay at the farm: in cash, or by M-Pesa Send Money or Pochi la Biashara. Once this is filled in, they can also pay to the Till as they order." error={errorFor("till")} />
       </Section>
       <Section icon={HeartPulse} title="Your vet" step="Vet" done={Boolean(vetName && vetPhone)}>
         <TextField half label="Your vet (optional)" placeholder="e.g. The vet's name" value={vetName} onChange={setVetName} hint="Only staff see this. It puts a call button on the Health page." error={errorFor("vetName")} />
@@ -206,7 +206,7 @@ export default function Settings() {
                   <div><dt>Phone</dt><dd>{d.phone ?? NOT_SET}</dd></div>
                   <div><dt>Location</dt><dd>{d.location ?? NOT_SET}</dd></div>
                   <div><dt>KRA PIN</dt><dd>{d.kraPin ?? NOT_SET}</dd></div>
-                  <div><dt>M-Pesa Till</dt><dd>{d.till ?? <span className="fa-missing">None: no online orders</span>}</dd></div>
+                  <div><dt>M-Pesa Till</dt><dd>{d.till ?? <span className="fa-missing">Not filled in yet</span>}</dd></div>
                   <div><dt>Vet</dt><dd>{[d.vetName, d.vetPhone].filter(Boolean).join(", ") || NOT_SET}</dd></div>
                 </dl>
               )}
