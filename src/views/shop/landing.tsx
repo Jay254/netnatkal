@@ -12,7 +12,7 @@ export const BAND = "mx-auto w-full max-w-[1440px] px-5 sm:px-8 lg:px-12";
 export type Business = { name: string; phone: string | null; location: string | null };
 
 export function Photo({ name, alt = "", sizes, className = "", first }: { name: string; alt?: string; sizes: string; className?: string; first?: boolean }) {
-  return <Image src={`/photos/${name}.jpg`} alt={alt} fill sizes={sizes} priority={first} className={`object-cover ${className}`} />;
+  return <Image draggable={false} src={`/photos/${name}.jpg`} alt={alt} fill sizes={sizes} priority={first} className={`object-cover ${className}`} />;
 }
 
 export const Eyebrow = ({ children, light }: { children: ReactNode; light?: boolean }) => <p className={`text-[13px] font-semibold uppercase leading-none tracking-[.04em] ${light ? "text-white/70" : "text-brand-comb"}`}>{children}</p>;

@@ -9,7 +9,7 @@ import { photoUrl } from "./health-types";
 export function Photo({ id, alt, large }: { id: string | null; alt: string; large?: boolean }) {
   if (!id) return <span className={`fh-photo none${large ? " large" : ""}`}><ImageOff size={large ? 34 : 22} aria-hidden="true" /><span className={large ? "" : "sr-only"}>No photo yet</span></span>;
   // Already small, and only for people who are signed in: nothing for the image server to do.
-  return <Image className={`fh-photo${large ? " large" : ""}`} src={photoUrl(id)} alt={alt} width={large ? 640 : 88} height={large ? 480 : 88} unoptimized />;
+  return <Image draggable={false} className={`fh-photo${large ? " large" : ""}`} src={photoUrl(id)} alt={alt} width={large ? 640 : 88} height={large ? 480 : 88} unoptimized />;
 }
 
 const LIMIT = 700_000;
