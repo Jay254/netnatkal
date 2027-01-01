@@ -35,7 +35,7 @@ function DoseRow({ d, health, show }: { d: DueDose; health: HealthNow; show: Sho
         <p className="fe-title"><b>{product.name}</b><span className={`pill ${PILL[d.state as keyof typeof PILL]}`}>{late && <AlertTriangle size={13} aria-hidden="true" />} {dueText(d, health.today)}</span></p>
         <p>{batch.name}, {batch.group}</p>
         <p className="fa-small">{dayLabel(d.day!, { weekday: "long", day: "numeric", month: "long" })}{d.note && `. ${d.note}`}</p>
-        {d.state !== "upcoming" && <button type="button" className="f-btn" onClick={() => show({ what: "give", start: { productId: product.id, batchId: batch.id, ruleId: d.ruleId } })}>Check and give</button>}
+        {d.state !== "upcoming" && <button type="button" className="f-btn" onClick={() => show({ what: "give", start: { productId: product.id, batchId: batch.id, ruleId: d.ruleId } })}>Give</button>}
       </div>
     </li>
   );
@@ -50,20 +50,20 @@ function DueTab({ health, show, manages, onChanged }: { health: HealthNow; show:
   return (
     <div className="fa-lead-grid">
       <div className="fa-col">
-        <Card title="To give now" sub="Late, today, or in the next 7 days">
+        <Card title="Due now" sub="Late, today, next 7 days">
           {now.length ? <ol className="fe-entries fh-doses">{now.map((d) => <DoseRow key={d.ruleId + d.batchId} d={d} health={health} show={show} />)}</ol>
-            : <p className="fa-note">{approved ? "Nothing is due in the next 7 days." : "Nothing can be due yet: no vaccine or medicine has been approved with your vet."}</p>}
+            : <p className="fa-note">{approved ? "Nothing due" : "Approved medicines: none · Nothing can be due"}</p>}
         </Card>
         {later.length > 0 && <Card title="Later"><ol className="fe-entries fh-doses">{later.map((d) => <DoseRow key={d.ruleId + d.batchId} d={d} health={health} show={show} />)}</ol></Card>}
       </div>
       <div className="fa-col">
         <HeldEggs held={health.held} holds={health.holds} onChanged={onChanged} />
         {(noAge.length > 0 || off.length > 0 || health.batches.length === 0) && (
-          <Card title="Reminders need this">
+          <Card title="Reminders: setup needed">
             <ul className="fa-rows">
-              {health.batches.length === 0 && <li><span>No batches yet<small>A batch tells the app how old the birds are.</small></span>{manages && <button type="button" className="f-link" onClick={() => show({ what: "batch" })}>Add a batch</button>}</li>}
-              {noAge.map((b) => <li key={b.id}><span>{b.name}<small>The hatch date is missing, so vaccines by age can&apos;t be planned.</small></span>{manages && <button type="button" className="f-link" onClick={() => show({ what: "batch", batch: b })}>Add it</button>}</li>)}
-              {off.map((b) => <li key={`off-${b.id}`}><span>{b.name}<small>Reminders are off. Only the owner can turn them on.</small></span></li>)}
+              {health.batches.length === 0 && <li><span>Batches: none<small>Needed for bird age</small></span>{manages && <button type="button" className="f-link" onClick={() => show({ what: "batch" })}>Add a batch</button>}</li>}
+              {noAge.map((b) => <li key={b.id}><span>{b.name}<small>Hatch date: missing</small></span>{manages && <button type="button" className="f-link" onClick={() => show({ what: "batch", batch: b })}>Add it</button>}</li>)}
+              {off.map((b) => <li key={`off-${b.id}`}><span>{b.name}<small>Reminders: off · Owner only</small></span></li>)}
             </ul>
           </Card>
         )}
@@ -78,8 +78,8 @@ function Library({ health, show, role }: { health: HealthNow; show: Show; role: 
   if (!list.length) {
     return (
       <section className="fa-card">
-        <Blank icon={Pill} title="The library is empty" action={manages ? <button type="button" className="f-btn f-btn-main" onClick={() => show({ what: "product" })}><Plus size={18} aria-hidden="true" /> Add the first one</button> : undefined}>
-          Add only what the farm really buys. Take a photo of the packaging and copy the label. Nothing is filled in for you, because a wrong dose can kill birds.
+        <Blank icon={Pill} title="No medicines" action={manages ? <button type="button" className="f-btn f-btn-main" onClick={() => show({ what: "product" })}><Plus size={18} aria-hidden="true" /> Add the first one</button> : undefined}>
+          Add only what the farm buys: photo the packet, copy the label
         </Blank>
       </section>
     );
@@ -91,13 +91,13 @@ function Library({ health, show, role }: { health: HealthNow; show: Show; role: 
           <Photo id={p.photoId} alt={`The packaging of ${p.name}`} large />
           <div className="fa-card-head"><div><h2>{p.name}</h2><p className="fa-card-sub">{KIND[p.kind]}{p.protects && `: ${p.protects}`}</p></div>{!p.active && <span className="pill pill-gray">Not used now</span>}</div>
           {p.approved
-            ? <p className="fh-status"><span className="pill pill-green"><ShieldCheck size={13} aria-hidden="true" /> Checked by a vet</span> <small>{p.approved.vetName}, {formatDay(dayStart(p.approved.vetDate))}</small></p>
-            : <p className="fh-status"><span className="pill pill-amber"><AlertTriangle size={13} aria-hidden="true" /> Draft: not checked by a vet</span>{manages && p.missing.length > 0 && <small>Still missing: {p.missing.join(", ")}.</small>}</p>}
+            ? <p className="fh-status"><span className="pill pill-green"><ShieldCheck size={13} aria-hidden="true" /> Vet approved</span> <small>{p.approved.vetName} · {formatDay(dayStart(p.approved.vetDate))}</small></p>
+            : <p className="fh-status"><span className="pill pill-amber"><AlertTriangle size={13} aria-hidden="true" /> Draft</span>{manages && p.missing.length > 0 && <small>Missing: {p.missing.join(", ")}</small>}</p>}
           {p.description && <p className="fa-note">{p.description}</p>}
           <details className="fa-more"><summary>Dose, eggs and storage</summary><ProductFacts product={p} /></details>
           <div className="f-actions">
-            {p.active && <button type="button" className="f-btn" onClick={() => show({ what: "give", start: { productId: p.id } })}>Give it</button>}
-            {manages && <button type="button" className="f-btn" onClick={() => show({ what: "product", product: p })}>Change</button>}
+            {p.active && <button type="button" className="f-btn" onClick={() => show({ what: "give", start: { productId: p.id } })}>Give</button>}
+            {manages && <button type="button" className="f-btn" onClick={() => show({ what: "product", product: p })}>Edit</button>}
             {role === "owner" && !p.approved && p.missing.length === 0 && <button type="button" className="f-btn f-btn-main" onClick={() => show({ what: "approve", product: p })}>Approve</button>}
           </div>
         </li>
@@ -112,18 +112,18 @@ function Batches({ health, show, role }: { health: HealthNow; show: Show; role: 
     <ul className="st-items">
       {health.batches.map((b) => (
         <li key={b.id} className={`fa-card${b.active ? "" : " off"}`}>
-          <div className="fa-card-head"><span className="fa-icon"><Layers size={21} aria-hidden="true" /></span><div><h2>{b.name}</h2><p className="fa-card-sub">{b.group}</p></div>{!b.active && <span className="pill pill-gray">No longer here</span>}</div>
+          <div className="fa-card-head"><span className="fa-icon"><Layers size={21} aria-hidden="true" /></span><div><h2>{b.name}</h2><p className="fa-card-sub">{b.group}</p></div>{!b.active && <span className="pill pill-gray">Inactive</span>}</div>
           <p className="fa-big">{b.hatchedOn ? ageText(ageInDays(b.hatchedOn, health.today)) : "Age not known"}</p>
           <dl className="fa-facts">
-            <div><dt>Hatched</dt><dd>{b.hatchedOn ? `${b.hatchGuess ? "About " : ""}${formatDay(dayStart(b.hatchedOn))}` : <span className="fa-missing">Not filled in yet</span>}</dd></div>
-            {b.arrivedOn && <div><dt>Came to the farm</dt><dd>{formatDay(dayStart(b.arrivedOn))}</dd></div>}
+            <div><dt>Hatched</dt><dd>{b.hatchedOn ? `${b.hatchGuess ? "~" : ""}${formatDay(dayStart(b.hatchedOn))}` : <span className="fa-missing">Not filled in yet</span>}</dd></div>
+            {b.arrivedOn && <div><dt>Arrived</dt><dd>{formatDay(dayStart(b.arrivedOn))}</dd></div>}
             {b.source && <div><dt>From</dt><dd>{b.source}</dd></div>}
             <div><dt>Reminders</dt><dd>{b.remindersFrom ? <><Bell size={15} aria-hidden="true" /> On from {formatDay(dayStart(b.remindersFrom))}</> : <><BellOff size={15} aria-hidden="true" /> Off</>}</dd></div>
           </dl>
           {b.note && <p className="fa-note">“{b.note}”</p>}
           {role !== "worker" && (
             <div className="f-actions">
-              <button type="button" className="f-btn" onClick={() => show({ what: "batch", batch: b })}>Change</button>
+              <button type="button" className="f-btn" onClick={() => show({ what: "batch", batch: b })}>Edit</button>
               {role === "owner" && b.active && <button type="button" className="f-btn" onClick={() => show({ what: "reminders", batch: b })}>Reminders</button>}
             </div>
           )}
@@ -142,13 +142,13 @@ function GivenRow({ t, health, role, show, onChanged }: { t: Treatment; health: 
       <div>
         <p className="fe-title"><b>{t.product}</b><b>{count(t.birds)} birds</b></p>
         <p>{t.batch}, {t.group}{rule && `. ${ruleText(rule)}`}</p>
-        <p>{[t.dose && `Dose: ${t.dose}`, t.method && METHOD[t.method], t.lotNumber && `Batch number ${t.lotNumber}`, t.expiresOn ? `Expires ${formatDay(dayStart(t.expiresOn))}` : "Expiry date not known"].filter(Boolean).join(". ")}</p>
-        {t.overrideReason && <p>Given in spite of a warning: {t.overrideReason}</p>}
+        <p>{[t.dose && `Dose: ${t.dose}`, t.method && METHOD[t.method], t.lotNumber && `Lot: ${t.lotNumber}`, `Expires: ${t.expiresOn ? formatDay(dayStart(t.expiresOn)) : "not known"}`].filter(Boolean).join(" · ")}</p>
+        {t.overrideReason && <p>Warning overridden: {t.overrideReason}</p>}
         {t.note && <p>“{t.note}”</p>}
         {holding && <p><span className="pill pill-amber"><AlertTriangle size={13} aria-hidden="true" /> {heldUntil(t.heldUntil)}</span></p>}
         {t.photoId && <details className="fa-more"><summary>See the photo</summary><Photo id={t.photoId} alt={`The ${t.product} that was given`} large /></details>}
-        <p className="fa-small">{formatMoment(t.happenedAt)}. Given by {t.givenBy}{t.givenBy !== t.enteredBy && `, entered by ${t.enteredBy}`}</p>
-        {t.voided ? <p className="fa-small"><b>Cancelled</b>{t.voided.by && ` by ${t.voided.by}`}: {t.voided.reason}</p> : (
+        <p className="fa-small">{formatMoment(t.happenedAt)} · Given by: {t.givenBy}{t.givenBy !== t.enteredBy && ` · Entered by: ${t.enteredBy}`}</p>
+        {t.voided ? <p className="fa-small"><b>Cancelled:</b>{t.voided.by && ` ${t.voided.by} ·`} {t.voided.reason}</p> : (
           <>
             {role === "owner" && t.withdrawalDays === null && <button type="button" className="f-btn" onClick={() => show({ what: "withdrawal", treatment: t })}>Enter the withdrawal days</button>}
             {role !== "worker" && <CancelEntry url={`/health/treatments/${t.id}/void`} onDone={onChanged} />}
@@ -173,11 +173,11 @@ export default function Health() {
   const h = health.data;
   return (
     <div className="fa">
-      <PageHeader title="Health" subtitle="Vaccines and medicines: what is due, and what was given."
+      <PageHeader title="Health" subtitle="Vaccines and medicines · Due and given"
         actions={h && (
           <>
             {h.vet.phone && <a className="f-btn" href={`tel:${h.vet.phone}`}><Phone size={18} aria-hidden="true" /> Call {h.vet.name ?? "the vet"}</a>}
-            {manages && tab === "library" && <button type="button" className="f-btn" onClick={() => setOpen({ what: "product" })}><Plus size={18} aria-hidden="true" /> Add to the library</button>}
+            {manages && tab === "library" && <button type="button" className="f-btn" onClick={() => setOpen({ what: "product" })}><Plus size={18} aria-hidden="true" /> Add a medicine</button>}
             {manages && tab === "batches" && <button type="button" className="f-btn" onClick={() => setOpen({ what: "batch" })}><Plus size={18} aria-hidden="true" /> Add a batch</button>}
             {h.products.some((p) => p.active) && h.batches.some((b) => b.active) && <button type="button" className="f-btn f-btn-main" onClick={() => setOpen({ what: "give", start: {} })}>Record what was given</button>}
           </>
@@ -190,17 +190,17 @@ export default function Health() {
           return (
             <>
               <StatTiles cols={3}>
-                <StatTile label="Late" icon={late ? AlertTriangle : CheckCircle2} tone={late ? "red" : "green"} value={late} hint={late ? "Give these first" : "Nothing is late"} />
-                <StatTile label="In the next 7 days" icon={CalendarClock} tone="gold" value={soon} />
-                <StatTile label="Waiting for the vet" icon={ShieldCheck} tone="navy" value={drafts} hint={drafts ? "Drafts remind nobody" : "No drafts"} />
+                <StatTile label="Late" icon={late ? AlertTriangle : CheckCircle2} tone={late ? "red" : "green"} value={late} hint={late ? "Give first" : undefined} />
+                <StatTile label="Next 7 days" icon={CalendarClock} tone="gold" value={soon} />
+                <StatTile label="Vet approval" icon={ShieldCheck} tone="navy" value={drafts} hint={drafts ? "Drafts: no reminders" : undefined} />
               </StatTiles>
               <div className="fa-range"><Segmented label="What to show" value={tab} onChange={setTab} options={[{ value: "due", label: "Due" }, { value: "library", label: "Medicines" }, { value: "batches", label: "Batches" }, { value: "given", label: "Given" }]} /></div>
               {tab === "due" && <DueTab health={now} show={setOpen} manages={manages} onChanged={reload} />}
               {tab === "library" && <Library health={now} show={setOpen} role={user.role} />}
               {tab === "batches" && <Batches health={now} show={setOpen} role={user.role} />}
               {tab === "given" && (
-                <Card title="Given" sub="The latest 200">
-                  {now.treatments.length ? <ol className="fe-entries">{now.treatments.map((t) => <GivenRow key={t.id} t={t} health={now} role={user.role} show={setOpen} onChanged={reload} />)}</ol> : <p className="fa-note">Nothing recorded yet.</p>}
+                <Card title="Given" sub="Last 200">
+                  {now.treatments.length ? <ol className="fe-entries">{now.treatments.map((t) => <GivenRow key={t.id} t={t} health={now} role={user.role} show={setOpen} onChanged={reload} />)}</ol> : <p className="fa-note">No entries</p>}
                 </Card>
               )}
               {open?.what === "give" && <GiveTreatment health={now} start={open.start} {...done} />}

@@ -51,14 +51,14 @@ test("a draft becomes a reminder, and is checked before it is given", async ({ p
   await sheet(page).getByRole("button", { name: "Add a time" }).click();
   await sheet(page).getByLabel("At this age", { exact: true }).fill("208"); // two days ago
   await save(page, "Save as a draft");
-  await expect(page.getByText("Draft: not checked by a vet")).toBeVisible();
+  await expect(page.getByText("Draft", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Approve" }).click();
   await sheet(page).getByLabel("Which vet checked it?").fill("Test Vet");
   await sheet(page).getByLabel("On which day?").fill(farmDay());
   await expect(sheet(page).getByRole("button", { name: "Approve" })).toHaveCount(0);
   await sheet(page).getByLabel(/The vet checked the dose/).check();
   await save(page, "Approve");
-  await expect(page.getByText("Checked by a vet")).toBeVisible();
+  await expect(page.getByText("Vet approved", { exact: true })).toBeVisible();
   await tab(page, "Due");
   await expect(page.getByText("2 days late")).toBeVisible();
 });
@@ -67,8 +67,8 @@ test("a worker is reminded, stopped by an expired bottle, and gives a good one",
   await signInTo(page, WORKER);
   await expect(page.getByText(`${NAME} for Test batch: 2 days late`, { exact: false })).toBeVisible();
   await page.goto("/farm/health");
-  await expect(page.getByRole("button", { name: "Add to the library" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Check and give" }).click();
+  await expect(page.getByRole("button", { name: "Add a medicine" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Give", exact: true }).click();
   await expect(sheet(page).getByRole("img", { name: `The packaging of ${NAME}` })).toBeVisible();
   await expect(sheet(page).getByRole("button", { name: "Mark as given" })).toHaveCount(0);
   const expiry = sheet(page).getByLabel("Expiry date on the bottle");
