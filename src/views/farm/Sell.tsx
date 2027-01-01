@@ -1,6 +1,6 @@
-import { useState, type FormEvent } from "react";
-import { AlertTriangle, ArrowUpRight, CheckCircle2, Egg, PackageCheck, Trash2, UserPlus } from "lucide-react";
-import { eggValue, EGGS_PER_TRAY, formatEggs, splitEggs, toEggs } from "@shared/eggs";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { AlertTriangle, ArrowUpRight, CheckCircle2, Egg, PackageCheck, Plus, Trash2 } from "lucide-react";
+import { eggValue, formatEggs, splitEggs, toEggs } from "@shared/eggs";
 import { saleSchema } from "@shared/schemas";
 import { invoiceNo } from "@shared/sales";
 import type { z } from "zod";
@@ -20,11 +20,11 @@ import { kes } from "./flock-types";
 import { PayFields, StatusPill, usePayment } from "./parts";
 import { BUYER_TYPES, paidWith, type Counter } from "./sales-types";
 
-const QUICK = [{ label: "1 tray", eggs: 30 }, { label: "5 trays", eggs: 150 }, { label: "10 trays", eggs: 300 }, { label: "Half a tray", eggs: 15 }, { label: "1 egg", eggs: 1 }];
+const QUICK = [{ label: "1 tray", eggs: 30 }, { label: "5 trays", eggs: 150 }, { label: "10 trays", eggs: 300 }];
 const NOT_LISTED = "new";
 
-/** The till: what they take on the left, who and how they pay on the right. One sale; a new one starts with a fresh copy. */
-function Terminal({ counter, onSold }: { counter: Counter & { price: NonNullable<Counter["price"]> }; onSold: (id: string) => void }) {
+/** The till: what they take on the left, with `after` under it on a wide screen; the bill and the payment on the right. One sale; a new one starts with a fresh copy. */
+function Terminal({ counter, onSold, after }: { counter: Counter & { price: NonNullable<Counter["price"]> }; onSold: (id: string) => void; after: ReactNode }) {
   const { user } = useStaff();
   const { price, free, stock, paidWaiting, reserved, customers } = counter;
   const [id] = useState(uuid);
@@ -59,58 +59,57 @@ function Terminal({ counter, onSold }: { counter: Counter & { price: NonNullable
   return (
     <form className="sl" onSubmit={save} noValidate>
       <div className="fa-col">
-        <section className="fa-card" aria-label="What are they taking?">
-          <header className="fa-card-head"><h2>What are they taking?</h2><span className={`pill ${free > 0 ? "pill-green" : "pill-red"}`}>{free > 0 ? `${formatEggs(free)} free to sell` : "Nothing free to sell"}</span></header>
+        <section className="fa-card" aria-label="Eggs">
+          <header className="fa-card-head"><h2>Eggs</h2><span className={`pill ${free > 0 ? "pill-green" : "pill-red"}`}>Free to sell: {free > 0 ? formatEggs(free) : "none"}</span></header>
           <div className="sl-quick">
             {QUICK.map((q) => (
-              <button key={q.label} type="button" onClick={() => setEggs((n) => n + q.eggs)} aria-label={`Add ${q.label}`}>
-                <span className="fa-icon collected"><Egg size={20} aria-hidden="true" /></span><b>{q.label}</b><small>{kes(eggValue(q.eggs, price))}</small>
-              </button>
+              <button key={q.label} type="button" className="f-btn" onClick={() => setEggs((n) => n + q.eggs)} aria-label={`Add ${q.label}`}><Plus size={17} aria-hidden="true" /> {q.label}</button>
             ))}
           </div>
           <div className="sl-count">
-            <NumberField label="Trays" value={trays || null} onChange={(n) => setEggs(toEggs(n ?? 0, loose))} error={errorFor("eggs")} />
-            <NumberField label="Loose eggs" value={loose || null} onChange={(n) => setEggs(toEggs(trays, n ?? 0))} />
+            <NumberField label="Full trays" value={trays || null} onChange={(n) => setEggs(toEggs(n ?? 0, loose))} error={errorFor("eggs")} />
+            <NumberField label="Eggs in a part tray" value={loose || null} onChange={(n) => setEggs(toEggs(trays, n ?? 0))} />
           </div>
-          {counter.held > 0 && <p className="fa-notice"><AlertTriangle size={20} aria-hidden="true" /> <span><b>Don&apos;t sell the {formatEggs(counter.held)} that are held.</b> A medicine was still wearing off when they were laid.</span></p>}
-          {(paidWaiting > 0 || reserved > 0) && <p className="fa-note">In the store: {formatEggs(stock)}. Paid for and waiting: {formatEggs(paidWaiting)}.{reserved > 0 && ` Reserved online: ${formatEggs(reserved)}.`}</p>}
+          {counter.held > 0 && <p className="fa-notice"><AlertTriangle size={20} aria-hidden="true" /> <span><b>Held (medicine withdrawal): {formatEggs(counter.held)}</b> · Do not sell</span></p>}
+          {(paidWaiting > 0 || reserved > 0) && <p className="fa-note">In store: {formatEggs(stock)} · Paid, waiting: {formatEggs(paidWaiting)}{reserved > 0 && ` · Reserved online: ${formatEggs(reserved)}`}</p>}
         </section>
       </div>
 
       <section className="fa-card sl-pay" aria-label="Payment">
         <div className="sl-bill">
-          {eggs === 0 ? <p>Add trays or eggs to start.</p> : (
+          {eggs > 0 && (
             <ul>
-              {trays > 0 && <li><span>{trays} × tray of {EGGS_PER_TRAY}</span><b>{kes(trays * price.perCrate)}</b></li>}
-              {loose > 0 && <li><span>{loose} × egg</span><b>{kes(loose * price.perLooseEgg)}</b></li>}
+              {trays > 0 && <li><span>{trays} {trays === 1 ? "tray" : "trays"} × {kes(price.perCrate)}</span><b>{kes(trays * price.perCrate)}</b></li>}
+              {loose > 0 && <li><span>{loose} {loose === 1 ? "egg" : "eggs"} × {kes(price.perLooseEgg)}</span><b>{kes(loose * price.perLooseEgg)}</b></li>}
               {(discount ?? 0) > 0 && <li><span>Discount</span><b>− {kes(discount!)}</b></li>}
             </ul>
           )}
-          <p className="sl-total" aria-live="polite"><span>To pay</span><b>{kes(total)}</b></p>
+          <p className="sl-total" aria-live="polite"><span>Total</span><b>{kes(total)}</b></p>
           {eggs > 0 && <button type="button" className="sl-clear" onClick={() => setEggs(0)}><Trash2 size={16} aria-hidden="true" /> Clear</button>}
         </div>
         <div className="f-form">
           <div className="f-field">
-            <label className="f-label" htmlFor="sl-buyer">Who is buying?</label>
+            <label className="f-label" htmlFor="sl-buyer">Customer</label>
             <select id="sl-buyer" className="f-input f-select" value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-              <option value="">Walk-in customer</option>
-              <option value={NOT_LISTED}>Someone not on the list</option>
+              <option value="">Walk-in</option>
+              <option value={NOT_LISTED}>New customer</option>
               <optgroup label="Customers">{customers.map((c) => <option key={c.id} value={c.id}>{c.name}{c.phone && `, ${c.phone}`} ({BUYER_TYPES[c.type]})</option>)}</optgroup>
             </select>
           </div>
-          {customerId === NOT_LISTED && <><TextField required label="Their name" placeholder="e.g. Jane Wanjiku" value={name} onChange={setName} autoComplete="off" error={errorFor("customerName")} /><TextField label="Their phone (optional)" placeholder="0712 345 678" type="tel" value={phone} onChange={setPhone} autoComplete="off" error={errorFor("customerPhone")} /></>}
+          {customerId === NOT_LISTED && <><TextField required label="Name" placeholder="e.g. Jane Wanjiku" value={name} onChange={setName} autoComplete="off" error={errorFor("customerName")} /><TextField label="Phone (optional)" placeholder="0712 345 678" type="tel" value={phone} onChange={setPhone} autoComplete="off" error={errorFor("customerPhone")} /></>}
           <PayFields pay={pay} total={total} errorFor={errorFor} />
-          <Choices required label="When do the eggs leave?" value={leaving} onChange={setLeaving} options={[{ value: "now", label: "Now" }, { value: "later", label: "Later", hint: "Kept for them" }]} />
+          <Choices required label="Hand-over" value={leaving} onChange={setLeaving} options={[{ value: "now", label: "Now" }, { value: "later", label: "Later", hint: "kept in store" }]} />
           {cutting
-            ? <><NumberField label="Discount" unit="KES" step={10} value={discount} onChange={setDiscount} error={errorFor("discount")} /><TextField required label="Why a discount?" value={discountReason} onChange={setDiscountReason} maxLength={100} error={errorFor("discountReason")} /></>
-            : <button type="button" className="f-link" onClick={() => setCutting(true)}>Give a discount</button>}
+            ? <><NumberField label="Discount" unit="KES" step={10} value={discount} onChange={setDiscount} error={errorFor("discount")} /><TextField required={(discount ?? 0) > 0} label="Discount reason" value={discountReason} onChange={setDiscountReason} maxLength={100} error={errorFor("discountReason")} /></>
+            : <button type="button" className="f-link" onClick={() => setCutting(true)}>Add discount</button>}
           <NoteField value={note} onChange={setNote} error={errorFor("note")} />
           <WhenField when={when} error={errorFor("happenedAt")} />
           <FormError>{refused ?? otherError("eggs", "customerName", "customerPhone", "discount", "discountReason", "note", "happenedAt", "code", ...[0, 1].flatMap((i) => [`payments.${i}.code`, `payments.${i}.amount`]))}</FormError>
-          {insists && <TextField required label="Sell them anyway? Say why" hint="Only the owner can. Count the store soon." value={override} onChange={setOverride} />}
-          <Submit busy={busy}>{eggs ? `Take ${kes(total)}` : "Take payment"}</Submit>
+          {insists && <TextField required label="Override reason" hint="Owner only · Count store soon" value={override} onChange={setOverride} />}
+          <Submit busy={busy}>{eggs ? `Save sale · ${kes(total)}` : "Save sale"}</Submit>
         </div>
       </section>
+      <div className="sl-after">{after}</div>
     </form>
   );
 }
@@ -123,9 +122,9 @@ function Sold({ id, onClose }: { id: string; onClose: () => void }) {
         {({ sale: s }) => (
           <div className="f-form sl-sold">
             <p className="fa-big">{kes(s.total)}</p>
-            <p>{formatEggs(s.eggs)} to {s.customerName}. Invoice {invoiceNo(s.number)}.</p>
-            {s.status !== "collected" && <p className="fa-notice"><PackageCheck size={20} aria-hidden="true" /> <span>The eggs stay in the store. Hand them over on the Orders page.</span></p>}
-            <Link to={`/farm/sales/${id}`} className="f-btn">Open or share the invoice <ArrowUpRight size={16} aria-hidden="true" /></Link>
+            <p>Eggs: {formatEggs(s.eggs)} · Customer: {s.customerName} · Invoice: {invoiceNo(s.number)}</p>
+            {s.status !== "collected" && <p className="fa-notice"><PackageCheck size={20} aria-hidden="true" /> <span>Hand-over: later · via Orders</span></p>}
+            <Link to={`/farm/sales/${id}`} className="f-btn">Invoice <ArrowUpRight size={16} aria-hidden="true" /></Link>
             <button type="button" className="f-btn f-btn-main" onClick={onClose}>Next customer</button>
           </div>
         )}
@@ -146,28 +145,33 @@ export default function Sell() {
   };
   return (
     <div className="fa">
-      <PageHeader title="Sell eggs" subtitle="Eggs leave only when they are paid in full." actions={<Link to="/farm/customers" className="f-btn"><UserPlus size={18} aria-hidden="true" /> Customers</Link>} />
+      <PageHeader title="Sell eggs" subtitle="Full payment before hand-over" />
       <Loaded state={counter}>
         {(c) => (
           <>
             {c.price
-              ? <Terminal key={round} counter={{ ...c, price: c.price }} onSold={done} />
-              : <section className="fa-card"><Blank icon={Egg} title="No egg price yet">The owner sets the price of a tray and of one egg in Settings.</Blank></section>}
-            <Card title="Sold today" link={{ to: "/farm/sales", label: "All sales" }} flush={c.latest.length > 0}>
-              {c.latest.length === 0 ? <p className="fa-note">Nothing sold yet today.</p> : (
-                <ul className="fa-tx">
-                  {c.latest.map((s) => (
-                    <li key={s.id}><span className="fa-icon collected"><Egg size={18} aria-hidden="true" /></span>
-                      <div><b><Link to={`/farm/sales/${s.id}`}>{s.customerName}</Link></b><span>{timeOf(s.paidAt!)}, {formatEggs(s.eggs)}, {paidWith(s)}</span> {s.status !== "collected" && <StatusPill status={s.status} />}</div>
-                      <strong className={s.status === "voided" ? "" : "in"}>{kes(s.total)}</strong></li>
-                  ))}
-                </ul>
-              )}
-            </Card>
+              ? <Terminal key={round} counter={{ ...c, price: c.price }} onSold={done} after={<SoldToday c={c} />} />
+              : <><section className="fa-card"><Blank icon={Egg} title="Egg price: not set">Set it in Settings</Blank></section><SoldToday c={c} /></>}
           </>
         )}
       </Loaded>
       {sold && <Sold id={sold} onClose={() => setSold(null)} />}
     </div>
+  );
+}
+
+function SoldToday({ c }: { c: Counter }) {
+  return (
+    <Card title="Sold today" link={{ to: "/farm/sales", label: "All sales" }} flush={c.latest.length > 0}>
+      {c.latest.length === 0 ? <p className="fa-note">No sales today</p> : (
+        <ul className="fa-tx">
+          {c.latest.map((s) => (
+            <li key={s.id}><span className="fa-icon collected"><Egg size={18} aria-hidden="true" /></span>
+              <div><b><Link to={`/farm/sales/${s.id}`}>{s.customerName}</Link></b><span>{timeOf(s.paidAt!)} · {formatEggs(s.eggs)} · {paidWith(s)}</span> {s.status !== "collected" && <StatusPill status={s.status} />}</div>
+              <strong className={s.status === "voided" ? "" : "in"}>{kes(s.total)}</strong></li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }

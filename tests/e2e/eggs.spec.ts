@@ -127,23 +127,23 @@ test("the manager sells at the farm, and the owner gives the money back", async 
   const till = page.getByRole("region", { name: "Payment" });
   await page.getByRole("button", { name: "Add 1 tray" }).click();
   await page.getByRole("button", { name: "Add 1 tray" }).click();
-  await page.getByRole("button", { name: "Add 1 egg" }).click();
-  await expect(page.getByLabel("Trays", { exact: true })).toHaveValue("2");
+  await page.getByLabel("Eggs in a part tray", { exact: true }).fill("1");
+  await expect(page.getByLabel("Full trays", { exact: true })).toHaveValue("2");
   const total = shillings(await till.locator(".sl-total b").innerText());
   expect(total).toBeGreaterThan(800);
-  await till.getByLabel("Cash they gave you", { exact: true }).fill(String(total + 60));
-  await expect(till.getByText("Change to give back: KES 60")).toBeVisible();
+  await till.getByLabel("Cash received (optional)", { exact: true }).fill(String(total + 60));
+  await expect(till.getByText("Change: KES 60")).toBeVisible();
 
   // Paid by M-Pesa after all: the code is needed.
   await till.getByText("M-Pesa", { exact: true }).click();
-  await till.getByRole("button", { name: /^Take KES/ }).click();
+  await till.getByRole("button", { name: /^Save sale · KES/ }).click();
   await expect(till.locator(".f-error")).toBeVisible();
   await till.getByLabel("M-Pesa code").fill("tlt4xk81qp");
   await page.route("**/api/farm/sales", async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
-  await till.getByRole("button", { name: /^Take KES/ }).click();
+  await till.getByRole("button", { name: /^Save sale · KES/ }).click();
   await expect(till.getByRole("alert")).toContainText("No connection to the farm server");
-  await till.getByRole("button", { name: /^Take KES/ }).click();
-  await expect(sheet(page).getByText(/2 trays \+ 1 egg to Walk-in customer. Invoice NAT-/)).toBeVisible();
+  await till.getByRole("button", { name: /^Save sale · KES/ }).click();
+  await expect(sheet(page).getByText(/Eggs: 2 trays \+ 1 egg · Customer: Walk-in customer · Invoice: NAT-/)).toBeVisible();
   await sheet(page).getByRole("link", { name: /invoice/ }).click();
   await expect(page.getByRole("article", { name: /Invoice NAT-/ })).toContainText("TLT4XK81QP");
   await expect(page.getByRole("link", { name: "Send on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\//);

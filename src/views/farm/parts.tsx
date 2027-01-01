@@ -71,12 +71,12 @@ export function PayFields({ pay, total, errorFor }: { pay: ReturnType<typeof use
   const about = (part: string) => [0, 1].map((i) => errorFor(`payments.${i}.${part}`)).find(Boolean);
   return (
     <>
-      <Choices required label="How did they pay?" value={pay.how} onChange={pay.setHow} options={[{ value: "cash", label: "Cash" }, { value: "mpesa", label: "M-Pesa" }, { value: "both", label: "Some of each" }]} />
-      {pay.how === "both" && <NumberField required label="How much by M-Pesa?" unit="KES" step={10} value={pay.mpesa} onChange={pay.setMpesa} error={about("amount")} />}
-      {pay.how !== "cash" && <TextField required label="M-Pesa code" hint="From the message on the phone that got the money." value={pay.code} onChange={pay.setCode} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="TLT4XK81QP" maxLength={14} error={about("code") ?? errorFor("code")} />}
+      <Choices required label="Payment" value={pay.how} onChange={pay.setHow} options={[{ value: "cash", label: "Cash" }, { value: "mpesa", label: "M-Pesa" }, { value: "both", label: "Cash + M-Pesa" }]} />
+      {pay.how === "both" && <NumberField required label="M-Pesa amount" unit="KES" step={10} value={pay.mpesa} onChange={pay.setMpesa} error={about("amount")} />}
+      {pay.how !== "cash" && <TextField required label="M-Pesa code" hint="From the M-Pesa SMS" value={pay.code} onChange={pay.setCode} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="TLT4XK81QP" maxLength={14} error={about("code") ?? errorFor("code")} />}
       {pay.how !== "mpesa" && total > 0 && (
-        <NumberField label="Cash they gave you (optional)" unit="KES" step={50} value={pay.given} onChange={pay.setGiven}
-          hint={pay.given === null ? `They owe ${kes(cashDue)} in cash.` : change < 0 ? `${kes(-change)} is still missing.` : <b className="fa-change">Change to give back: {kes(change)}</b>} />
+        <NumberField label="Cash received (optional)" unit="KES" step={50} value={pay.given} onChange={pay.setGiven}
+          hint={pay.given === null ? `Cash due: ${kes(cashDue)}` : change < 0 ? `Short: ${kes(-change)}` : <b className="fa-change">Change: {kes(change)}</b>} />
       )}
     </>
   );
