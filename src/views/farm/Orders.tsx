@@ -7,7 +7,7 @@ import { formatMoment } from "@shared/time";
 import { FormError, Submit, TextField } from "@/components/form/Fields";
 import Sheet from "@/components/form/Sheet";
 import { Loaded } from "@/components/form/States";
-import { PageHeader, StatTile, StatTiles } from "@/components/page/Page";
+import { PageHeader } from "@/components/page/Page";
 import { useStaff } from "@/context/session";
 import { Link } from "@/lib/router";
 import { useLoad } from "@/lib/useLoad";
@@ -15,7 +15,6 @@ import { useSubmit } from "@/lib/useSubmit";
 import { errorMessage, farmApi } from "@/services/api";
 import { toast } from "@/services/toast";
 import { timeOf } from "./egg-entries";
-import { Demo } from "./Badges";
 import { kes } from "./flock-types";
 import { PayFields, usePayment } from "./parts";
 import type { Sale, WorkerOrder } from "./sales-types";
@@ -37,20 +36,20 @@ function TakePayment({ order, onClose, onSaved }: { order: Sale; onClose: () => 
     }
   };
   return (
-    <Sheet icon={HandCoins} title={`Payment from ${order.customerName}`} about={`${formatEggs(order.eggs)}, ${kes(order.total)}`} onClose={onClose}>
+    <Sheet icon={HandCoins} title={`Payment: ${order.customerName}`} about={`${formatEggs(order.eggs)} · ${kes(order.total)}`} onClose={onClose}>
       <form className="f-form" onSubmit={save} noValidate>
-        {order.claimedCode && <p className="fa-notice"><BadgeCheck size={20} aria-hidden="true" /> <span>They typed the code <b>{order.claimedCode}</b>. Find it on the Till first: the same code, and exactly {kes(order.total)}.</span></p>}
+        {order.claimedCode && <p className="fa-notice"><BadgeCheck size={20} aria-hidden="true" /> <span>Code given: <b>{order.claimedCode}</b> · Check the Till: same code, exactly {kes(order.total)}</span></p>}
         <PayFields pay={pay} total={order.total} errorFor={errorFor} />
         <FormError>{refused ?? otherError("code", "payments.0.code", "payments.1.code", "payments.0.amount", "payments.1.amount")}</FormError>
-        {user?.role === "owner" && Boolean(refused || override) && <TextField required label="Accept it anyway? Say why" value={override} onChange={setOverride} />}
-        <Submit busy={busy}>{order.claimedCode ? "I found it: it is paid" : `Take ${kes(order.total)}`}</Submit>
+        {user?.role === "owner" && Boolean(refused || override) && <TextField required label="Override reason" value={override} onChange={setOverride} />}
+        <Submit busy={busy}>{order.claimedCode ? "Confirm paid" : `Save payment · ${kes(order.total)}`}</Submit>
       </form>
     </Sheet>
   );
 }
 
 function CancelOrder({ order, onClose, onSaved }: { order: Sale; onClose: () => void; onSaved: () => void }) {
-  const [reason, setReason] = useState(order.claimedCode ? "The code is not on the Till" : "");
+  const [reason, setReason] = useState(order.claimedCode ? "Code not on Till" : "");
   const { busy, submit, errorFor, otherError } = useSubmit();
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -60,12 +59,12 @@ function CancelOrder({ order, onClose, onSaved }: { order: Sale; onClose: () => 
     }
   };
   return (
-    <Sheet icon={XCircle} title="Cancel this order?" about={`${order.customerName}, ${formatEggs(order.eggs)}`} onClose={onClose}>
+    <Sheet icon={XCircle} title="Cancel order" about={`${order.customerName} · ${formatEggs(order.eggs)}`} onClose={onClose}>
       <form className="f-form" onSubmit={save} noValidate>
-        <p className="fa-note">Nobody has paid for it, so no money moves. The eggs are free to sell again.</p>
-        <TextField required label="Why?" placeholder="e.g. The customer changed their mind" value={reason} onChange={setReason} error={errorFor("reason")} />
+        <p className="fa-note">Unpaid · Eggs go back to free stock</p>
+        <TextField required label="Reason" placeholder="e.g. Customer changed mind" value={reason} onChange={setReason} error={errorFor("reason")} />
         <FormError>{otherError("reason")}</FormError>
-        <Submit busy={busy}>Cancel the order</Submit>
+        <Submit busy={busy}>Cancel order</Submit>
       </form>
     </Sheet>
   );
@@ -105,10 +104,10 @@ export default function Orders() {
       <p className="od-eggs">{formatEggs(o.eggs)}</p>
       <p className="od-who">{o.customerName}{money(o) && o.customerPhone && <a href={`tel:${o.customerPhone}`}>{o.customerPhone}</a>}</p>
       {o.note && <p className="fa-note">“{o.note}”</p>}
-      {(o.demo || o.channel === "online") && <p className="od-tags">{o.channel === "online" && <span className="pill pill-blue">Online</span>}{o.channel === "online" && o.payBy === "cash" && <span className="pill pill-amber">Pays on collection</span>}{o.demo && <Demo />}</p>}
+      {o.channel === "online" && <p className="od-tags"><span className="pill pill-blue">Online</span>{o.payBy === "cash" && <span className="pill pill-amber">Cash on collection</span>}</p>}
       {money(o) && (o.status === "checking" || o.status === "awaiting_payment") ? (
         <>
-          <p className="fa-note">{o.claimedCode ? <>Code <b>{o.claimedCode}</b>, sent {formatMoment(o.claimedAt!)}</> : o.payBy === "cash" ? `Kept to the end of ${lastHeldDay(o.reservedUntil!)}` : `Kept until ${timeOf(o.reservedUntil!)}`}. {kes(o.total)}</p>
+          <p className="fa-note">{o.claimedCode ? <>M-Pesa code: <b>{o.claimedCode}</b> · Sent: {formatMoment(o.claimedAt!)}</> : `Held until: ${o.payBy === "cash" ? `end of ${lastHeldDay(o.reservedUntil!)}` : timeOf(o.reservedUntil!)}`} · {kes(o.total)}</p>
           <div className="f-actions"><button type="button" className="f-btn f-btn-main" onClick={() => setOpen({ what: "pay", order: o })}>{o.claimedCode ? "Check payment" : "Take payment"}</button><button type="button" className="f-btn" onClick={() => setOpen({ what: "cancel", order: o })}>Cancel</button></div>
         </>
       ) : (
@@ -119,39 +118,32 @@ export default function Orders() {
       )}
     </li>
   );
-  const column = (title: string, Icon: LucideIcon, tone: string, orders: (Sale | WorkerOrder)[], empty: string) => (
+  const eggs = (list: Board["orders"]) => formatEggs(list.reduce((n, o) => n + o.eggs, 0));
+  const column = (title: string, Icon: LucideIcon, tone: string, orders: (Sale | WorkerOrder)[]) => (
     <section className={`od-col tone-${tone}`} aria-label={title}>
-      <h3><Icon size={18} aria-hidden="true" /> {title} <span className="fa-count">{orders.length}</span></h3>
-      {orders.length ? <ul>{orders.map(ticket)}</ul> : <p className="od-empty">{empty}</p>}
+      <h3><Icon size={18} aria-hidden="true" /> {title}: {orders.length} <small>{eggs(orders)}</small></h3>
+      {orders.length ? <ul>{orders.map(ticket)}</ul> : <p className="od-empty">None</p>}
     </section>
   );
 
   return (
     <div className="fa">
-      <PageHeader title="Orders" subtitle="Eggs that are paid for and still in the store. Hand over only what is on this page." />
+      <PageHeader title="Orders" subtitle="Paid orders in store · Hand over only from here" />
       <Loaded state={board}>
         {({ orders, done }) => {
           const unpaid = orders.filter((o) => o.status === "checking" || o.status === "awaiting_payment");
           const paid = orders.filter((o) => o.status === "paid"), ready = orders.filter((o) => o.status === "ready");
-          const eggs = (list: Board["orders"]) => formatEggs(list.reduce((n, o) => n + o.eggs, 0));
           return (
             <>
-              <StatTiles cols={3}>
-                <StatTile label="To pack" icon={PackageOpen} tone="gold" value={paid.length} hint={eggs(paid)} />
-                <StatTile label="Ready" icon={PackageCheck} tone="green" value={ready.length} hint={eggs(ready)} />
-                <StatTile label="Collected today" icon={CheckCircle2} tone="teal" value={done.length} hint={eggs(done)} />
-              </StatTiles>
               <div className={`od${manages ? " three" : ""}`}>
-                {manages && column("Not paid yet", Clock, "navy", unpaid, "No unpaid orders.")}
-                {column("Paid, to pack", PackageOpen, "gold", paid, "Nothing to pack.")}
-                {column("Ready to collect", PackageCheck, "green", ready, "Nothing packed and waiting.")}
+                {manages && column("Unpaid", Clock, "navy", unpaid)}
+                {column("To pack", PackageOpen, "gold", paid)}
+                {column("Ready", PackageCheck, "green", ready)}
               </div>
-              {done.length > 0 && (
-                <section className="fa-card" aria-label="Collected today">
-                  <header className="fa-card-head"><h2>Collected today</h2></header>
-                  <ul className="fa-rows">{done.map((o) => <li key={o.id}><span>{manages ? <Link to={`/farm/sales/${o.id}`} className="f-link">{o.customerName}</Link> : o.customerName}<small>{timeOf(o.collectedAt!)}{o.handedOverBy && `, handed over by ${o.handedOverBy}`}</small></span><b>{formatEggs(o.eggs)}</b></li>)}</ul>
-                </section>
-              )}
+              <section className="fa-card" aria-label="Collected today">
+                <header className="fa-card-head"><span className="fa-icon"><CheckCircle2 size={20} aria-hidden="true" /></span><h2>Collected today: {done.length}</h2><span className="od-sum">{eggs(done)}</span></header>
+                {done.length === 0 ? <p className="fa-note">None</p> : <ul className="fa-rows">{done.map((o) => <li key={o.id}><span>{manages ? <Link to={`/farm/sales/${o.id}`} className="f-link">{o.customerName}</Link> : o.customerName}<small>{timeOf(o.collectedAt!)}{o.handedOverBy && ` · Handed over by: ${o.handedOverBy}`}</small></span><b>{formatEggs(o.eggs)}</b></li>)}</ul>}
+              </section>
             </>
           );
         }}
