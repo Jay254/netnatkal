@@ -25,5 +25,5 @@ export const STATUS: Record<ShownStatus, { label: string; pill: string }> = {
 };
 export const METHODS: Record<PaymentMethod, string> = { cash: "Cash", mpesa: "M-Pesa" };
 export const PAID_FROM_LABELS: Record<PaidFrom, string> = { cash: "Cash box", mpesa: "M-Pesa", bank: "Bank" };
-export const BUYER_TYPES: Record<CustomerKind, string> = { individual: "Person", shop: "Shop", hotel: "Hotel", reseller: "Reseller" };
+export const BUYER_TYPES: Record<CustomerKind, string> = { individual: "Individual", shop: "Shop", hotel: "Hotel", reseller: "Reseller" };
 export const paidWith = (s: Sale) => [...new Set(s.payments.map((p) => METHODS[p.method]))].join(" + ");

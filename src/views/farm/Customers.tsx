@@ -14,7 +14,6 @@ import { useLoad } from "@/lib/useLoad";
 import { useSubmit } from "@/lib/useSubmit";
 import { farmApi } from "@/services/api";
 import { toast } from "@/services/toast";
-import { Demo } from "./Badges";
 import { kes } from "./flock-types";
 import { Find, matches, StatusPill } from "./parts";
 import { BUYER_TYPES, type Sale } from "./sales-types";
@@ -35,11 +34,11 @@ function CustomerForm({ customer, onClose, onSaved }: { customer?: Customer; onC
     }
   };
   return (
-    <Sheet icon={UserSquare2} title={customer ? `Change ${customer.name}` : "Add a customer"} onClose={onClose}>
+    <Sheet icon={UserSquare2} title={customer ? `Edit customer · ${customer.name}` : "Add a customer"} onClose={onClose}>
       <form className="f-form" onSubmit={save} noValidate>
         <TextField required half label="Name" placeholder="e.g. Hotel Rift Valley" value={name} onChange={setName} autoComplete="off" error={errorFor("name")} />
-        <TextField half label="Phone (optional)" placeholder="0712 345 678" type="tel" value={phone} onChange={setPhone} autoComplete="off" disabled={customer?.hasAccount} hint={customer?.hasAccount ? "They sign in with this number, so it stays." : undefined} error={errorFor("phone")} />
-        <Choices required label="What kind of buyer?" value={type} onChange={setType} options={CUSTOMER_TYPES.map((t) => ({ value: t, label: BUYER_TYPES[t] }))} />
+        <TextField half label="Phone (optional)" placeholder="0712 345 678" type="tel" value={phone} onChange={setPhone} autoComplete="off" disabled={customer?.hasAccount} hint={customer?.hasAccount ? "Used for sign-in · can't be changed" : undefined} error={errorFor("phone")} />
+        <Choices required label="Type" value={type} onChange={setType} options={CUSTOMER_TYPES.map((t) => ({ value: t, label: BUYER_TYPES[t] }))} />
         <FormError>{otherError("name", "phone")}</FormError>
         <Submit busy={busy} about={name}>Save customer</Submit>
       </form>
@@ -53,17 +52,17 @@ function PinForm({ customer, onClose, onSaved }: { customer: Customer; onClose: 
   const save = async (e: FormEvent) => {
     e.preventDefault();
     if (await submit(resetPinSchema, { pin }, (v) => farmApi.post(`/customers/${customer.id}/pin`, v))) {
-      toast.success("New PIN set", "Tell them to change it after signing in.");
+      toast.success("PIN reset", "Ask them to change it after sign-in");
       onSaved();
     }
   };
   return (
-    <Sheet icon={KeyRound} title={`New PIN for ${customer.name}`} onClose={onClose}>
+    <Sheet icon={KeyRound} title={`Reset PIN · ${customer.name}`} onClose={onClose}>
       <form className="f-form" onSubmit={save} noValidate>
-        <p className="fa-notice"><Smartphone size={20} aria-hidden="true" /> <span>Make sure it is really them: call back the number {customer.phone}, or see them in person.</span></p>
-        <TextField required label="New PIN" hint="6 numbers" inputMode="numeric" maxLength={6} autoComplete="off" value={pin} onChange={setPin} error={errorFor("pin")} />
+        <p className="fa-notice"><Smartphone size={20} aria-hidden="true" /> <span>Verify identity first: call back {customer.phone}, or in person</span></p>
+        <TextField required label="New PIN" hint="6 digits" inputMode="numeric" maxLength={6} autoComplete="off" value={pin} onChange={setPin} error={errorFor("pin")} />
         <FormError>{otherError("pin")}</FormError>
-        <Submit busy={busy}>Set the PIN</Submit>
+        <Submit busy={busy}>Save PIN</Submit>
       </form>
     </Sheet>
   );
@@ -72,16 +71,16 @@ function PinForm({ customer, onClose, onSaved }: { customer: Customer; onClose: 
 function See({ customer: c, onClose, onOpen }: { customer: Customer; onClose: () => void; onOpen: (what: "form" | "pin") => void }) {
   const history = useLoad<{ sales: Sale[] }>(farmApi, `/customers/${c.id}`);
   return (
-    <Sheet icon={UserSquare2} title={c.name} about={[BUYER_TYPES[c.type], c.phone].filter(Boolean).join(", ")} onClose={onClose}>
+    <Sheet icon={UserSquare2} title={c.name} about={[BUYER_TYPES[c.type], c.phone].filter(Boolean).join(" · ")} onClose={onClose}>
       <div className="f-form">
         <div className="f-actions">
           {c.phone && <a className="f-btn" href={`tel:${c.phone}`}>Call</a>}
-          <button type="button" className="f-btn" onClick={() => onOpen("form")}>Change details</button>
-          {c.hasAccount && <button type="button" className="f-btn" onClick={() => onOpen("pin")}>New PIN</button>}
+          <button type="button" className="f-btn" onClick={() => onOpen("form")}>Edit</button>
+          {c.hasAccount && <button type="button" className="f-btn" onClick={() => onOpen("pin")}>Reset PIN</button>}
         </div>
         <Loaded state={history}>
-          {({ sales }) => sales.length === 0 ? <p className="fa-note">Nothing bought yet.</p> : (
-            <ul className="fa-rows">{sales.map((s) => <li key={s.id}><span><Link to={`/farm/sales/${s.id}`} className="f-link">{s.demo ? "Demo" : s.number === null ? orderRef(s.id) : invoiceNo(s.number)}</Link><small>{formatDay(s.paidAt ?? s.enteredAt)}, {formatEggs(s.eggs)}</small></span>{s.status === "collected" ? <b>{kes(s.total)}</b> : <StatusPill status={s.status} />}</li>)}</ul>
+          {({ sales }) => sales.length === 0 ? <p className="fa-note">No purchases</p> : (
+            <ul className="fa-rows">{sales.map((s) => <li key={s.id}><span><Link to={`/farm/sales/${s.id}`} className="f-link">{s.demo ? "Demo" : s.number === null ? orderRef(s.id) : invoiceNo(s.number)}</Link><small>{formatDay(s.paidAt ?? s.enteredAt)} · {formatEggs(s.eggs)}</small></span>{s.status === "collected" ? <b>{kes(s.total)}</b> : <StatusPill status={s.status} />}</li>)}</ul>
           )}
         </Loaded>
       </div>
@@ -98,7 +97,7 @@ export default function Customers() {
   const saved = () => { close(); void list.reload(); };
   return (
     <div className="fa">
-      <PageHeader title="Customers" subtitle="Who buys, how much, and how often." actions={<button type="button" className="f-btn f-btn-main" onClick={() => setOpen({ what: "form" })}><UserPlus size={19} aria-hidden="true" /> Add a customer</button>} />
+      <PageHeader title="Customers" subtitle="Buyers, purchases, online accounts" actions={<button type="button" className="f-btn f-btn-main" onClick={() => setOpen({ what: "form" })}><UserPlus size={19} aria-hidden="true" /> Add a customer</button>} />
       <Loaded state={list}>
         {({ customers }) => {
           const best = customers.reduce<Customer | null>((a, c) => (c.spent > (a?.spent ?? 0) ? c : a), null);
@@ -107,19 +106,19 @@ export default function Customers() {
             <>
               <StatTiles cols={3}>
                 <StatTile label="Customers" icon={Users} tone="green" value={customers.length} />
-                <StatTile label="Can order online" icon={Smartphone} tone="navy" value={customers.filter((c) => c.hasAccount).length} />
-                <StatTile label="Buys the most" icon={TrendingUp} tone="gold" value={best?.name ?? "-"} hint={best ? kes(best.spent) : undefined} />
+                <StatTile label="Online accounts" icon={Smartphone} tone="navy" value={customers.filter((c) => c.hasAccount).length} />
+                <StatTile label="Top buyer" icon={TrendingUp} tone="gold" value={best?.name ?? "none"} hint={best ? kes(best.spent) : undefined} />
               </StatTiles>
               <div className="dt fa-people">
-                <Find value={find} onChange={setFind} placeholder="Find a customer" />
-                {shown.length === 0 ? <Blank icon={UserSquare2} title={find ? "Nobody found" : "No customers yet"} /> : (
+                <Find value={find} onChange={setFind} placeholder="Search name, phone or type" />
+                {shown.length === 0 ? <Blank icon={UserSquare2} title={find ? "No results" : "No customers"} /> : (
                   <table>
-                    <thead><tr><th>Customer</th><th className="hide-sm">Kind</th><th className="hide-sm">Eggs bought</th><th className="hide-sm">Last bought</th><th className="num">Spent</th><th className="act hide-sm"><span className="sr-only">Open</span></th></tr></thead>
+                    <thead><tr><th>Customer</th><th className="hide-sm">Type</th><th className="hide-sm">Eggs</th><th className="hide-sm">Last purchase</th><th className="num">Spent</th><th className="act hide-sm"><span className="sr-only">Open</span></th></tr></thead>
                     <tbody>
                       {shown.map((c) => (
                         <tr key={c.id}>
-                          <td><div className="dt-person"><Avatar name={c.name} /><div><button type="button" onClick={() => setOpen({ what: "see", customer: c })}>{c.name}</button>{c.phone ? <span>{c.phone}</span> : <span className="show-sm">{BUYER_TYPES[c.type]}</span>}{c.demo && <Demo />}</div></div></td>
-                          <td className="hide-sm">{BUYER_TYPES[c.type]}{c.hasAccount && <> <span className="pill pill-green">Online</span></>}</td>
+                          <td><div className="dt-person"><Avatar name={c.name} /><div><button type="button" onClick={() => setOpen({ what: "see", customer: c })}>{c.name}</button>{c.phone ? <span>{c.phone}</span> : <span className="show-sm">{BUYER_TYPES[c.type]}</span>}</div></div></td>
+                          <td className="hide-sm">{BUYER_TYPES[c.type]}{c.hasAccount && <> <span className="pill pill-green">Online account</span></>}</td>
                           <td className="hide-sm">{c.eggs ? formatEggs(c.eggs) : "-"}</td>
                           <td className="hide-sm">{c.lastAt ? formatDay(c.lastAt) : "-"}</td>
                           <td className="num dt-amount">{kes(c.spent)}</td>
