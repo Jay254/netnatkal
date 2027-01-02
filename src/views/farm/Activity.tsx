@@ -29,7 +29,7 @@ export default function Activity() {
   const more = older.query === query ? older : { query, events: [], end: false };
   return (
     <div className="fa">
-      <PageHeader title="Activity" subtitle="All changes · Newest first · Can't be edited" />
+      <PageHeader title="Activity" subtitle="All changes · Newest first" />
       <DayRange state={range} />
       <Loaded state={log}>
         {({ events }) => {
