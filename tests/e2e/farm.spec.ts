@@ -160,7 +160,7 @@ test("a worker starts the day and records supplies from the dashboard, and the m
   await mine.getByRole("button", { name: "Start work" }).click();
   await expect(mine).toContainText("at work");
   await page.getByRole("button", { name: "Record supplies" }).click();
-  await expect(sheet(page).getByText("Came in")).toHaveCount(0);
+  await expect(sheet(page).getByText("Received")).toHaveCount(0);
   await sheet(page).getByRole("button", { name: "Cancel", exact: true }).click();
   const manager = await (await browser.newContext()).newPage();
   await signInTo(manager, MANAGER);
