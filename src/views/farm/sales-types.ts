@@ -14,16 +14,16 @@ export type Buyer = { id: string; name: string; phone: string | null; type: Cust
 export type Counter = { price: { perCrate: number; perLooseEgg: number } | null; stock: number; held: number; paidWaiting: number; reserved: number; free: number; customers: Buyer[]; latest: Sale[] };
 
 export const STATUS: Record<ShownStatus, { label: string; pill: string }> = {
-  awaiting_payment: { label: "Not paid yet", pill: "pill-amber" },
+  awaiting_payment: { label: "Unpaid", pill: "pill-amber" },
   checking: { label: "Code to check", pill: "pill-blue" },
-  expired: { label: "Ran out of time", pill: "pill-gray" },
-  paid: { label: "Paid, to pack", pill: "pill-gold" },
-  ready: { label: "Ready to collect", pill: "pill-green" },
+  expired: { label: "Expired", pill: "pill-gray" },
+  paid: { label: "To pack", pill: "pill-gold" },
+  ready: { label: "Ready", pill: "pill-green" },
   collected: { label: "Collected", pill: "pill-green" },
   cancelled: { label: "Cancelled", pill: "pill-gray" },
-  voided: { label: "Money given back", pill: "pill-gray" },
+  voided: { label: "Refunded", pill: "pill-gray" },
 };
 export const METHODS: Record<PaymentMethod, string> = { cash: "Cash", mpesa: "M-Pesa" };
 export const PAID_FROM_LABELS: Record<PaidFrom, string> = { cash: "Cash box", mpesa: "M-Pesa", bank: "Bank" };
-export const BUYER_TYPES: Record<CustomerKind, string> = { individual: "Person", shop: "Shop", hotel: "Hotel", reseller: "Reseller" };
-export const paidWith = (s: Sale) => [...new Set(s.payments.map((p) => METHODS[p.method]))].join(" and ");
+export const BUYER_TYPES: Record<CustomerKind, string> = { individual: "Individual", shop: "Shop", hotel: "Hotel", reseller: "Reseller" };
+export const paidWith = (s: Sale) => [...new Set(s.payments.map((p) => METHODS[p.method]))].join(" + ");

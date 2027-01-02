@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { businessSchema, countingModeSchema, priceSchema } from '@shared/schemas';
-import { dayStart, farmDay } from '@shared/time';
+import { addDays, dayStart, farmDay } from '@shared/time';
 import { HttpError, read } from '@server/lib/http';
+import { range } from '@server/lib/range';
 import { OWNER, OWNER_MANAGER } from '@server/middleware/access';
 import { audit } from '@server/services/audit';
 import prisma from '@server/services/prisma';
@@ -9,6 +10,8 @@ import { lockEggs } from '@server/modules/eggs/ledger';
 import { priceAt } from './prices';
 
 const ownerOnly = { config: { access: OWNER } } as const;
+/** Besides everything starting "Signed ": the log's sign-in and password entries, shown apart from the changes. */
+const SIGN_IN_ACTIONS = ['Changed own password', 'Changed own PIN', 'Gave staff a new password', 'Reset password by email'];
 
 export default async function settingsRoutes(app: FastifyInstance) {
   app.get('/price', { config: { access: OWNER_MANAGER } }, async () => {
@@ -92,14 +95,33 @@ export default async function settingsRoutes(app: FastifyInstance) {
     return { price: Boolean(price?.setById), business: Boolean(business.phone && business.location), team: team > 0, eggs: eggs > 0, demoData: demo.some((n) => n > 0) };
   });
 
-  app.get<{ Querystring: { find?: string; before?: string } }>('/activity', ownerOnly, async (req) => {
+  /**
+   * The activity log, 100 at a time, newest first. `kind`: changes (the default), signins or all. `who`: one person's name.
+   * `from`/`to`: farm days, both included; without them, all time. The first page also lists everyone in the log, for a filter.
+   */
+  app.get<{ Querystring: { find?: string; before?: string; kind?: string; who?: string; from?: string; to?: string } }>('/activity', ownerOnly, async (req) => {
+    const { kind = 'changes', who } = req.query;
     const find = req.query.find?.trim();
     const before = req.query.before && !Number.isNaN(Date.parse(req.query.before)) ? new Date(req.query.before) : null;
+    const days = req.query.from || req.query.to ? range(req.query, req.query.from || req.query.to!, req.query.to || farmDay()) : null;
     const has = { contains: find, mode: 'insensitive' } as const;
-    const events = await prisma.auditEvent.findMany({
-      where: { ...(before && { createdAt: { lt: before } }), ...(find && { OR: [{ userName: has }, { action: has }, { description: has }] }) },
-      orderBy: { createdAt: 'desc' }, take: 100,
-    });
-    return { events: events.map((e) => ({ id: e.id, at: e.createdAt, who: e.userName, customer: Boolean(e.customerId), action: e.action, description: e.description })) };
+    const signIns = { OR: [{ action: { startsWith: 'Signed ' } }, { action: { in: SIGN_IN_ACTIONS } }] };
+    const where = {
+      AND: [
+        before ? { createdAt: { lt: before } } : {},
+        days ? { createdAt: { gte: dayStart(days.from), lt: dayStart(addDays(days.to, 1)) } } : {},
+        find ? { OR: [{ userName: has }, { action: has }, { description: has }] } : {},
+        who ? { userName: who } : {},
+        kind === 'signins' ? signIns : kind === 'all' ? {} : { NOT: signIns },
+      ],
+    };
+    const [events, people] = await Promise.all([
+      prisma.auditEvent.findMany({ where, orderBy: { createdAt: 'desc' }, take: 100 }),
+      before ? null : prisma.auditEvent.groupBy({ by: ['userName'], orderBy: { userName: 'asc' } }),
+    ]);
+    return {
+      events: events.map((e) => ({ id: e.id, at: e.createdAt, who: e.userName, customer: Boolean(e.customerId), action: e.action, description: e.description, ip: e.ipAddress, entity: e.entity, details: e.details })),
+      ...(people && { people: people.map((p) => p.userName) }),
+    };
   });
 }

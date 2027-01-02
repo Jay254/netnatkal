@@ -35,11 +35,11 @@ function CheckCodes({ list, onDone }: { list: ToCheck[]; onDone: () => void }) {
     setBusy(null);
   };
   return (
-    <Card title="M-Pesa codes to check" sub="Typed in by hand. Compare each with the Till's messages or statement.">
+    <Card title="M-Pesa codes to check" sub="Typed by hand · Compare with Till statement">
       <ul className="fa-rows">
         {list.map((p) => (
-          <li key={p.id}><span><b className="dt-mono">{p.code}</b><small>{kes(p.amount)}, <Link to={`/farm/sales/${p.saleId}`}>{p.customerName}</Link>, {formatMoment(p.receivedAt)}</small></span>
-            {user?.role === "owner" ? <button type="button" className="f-btn" disabled={busy === p.id} onClick={() => void verify(p)}><BadgeCheck size={18} aria-hidden="true" /> It is there</button> : <span className="pill pill-amber">Owner checks</span>}</li>
+          <li key={p.id}><span><b className="dt-mono">{p.code}</b><small>{kes(p.amount)} · <Link to={`/farm/sales/${p.saleId}`}>{p.customerName}</Link> · {formatMoment(p.receivedAt)}</small></span>
+            {user?.role === "owner" ? <button type="button" className="f-btn" disabled={busy === p.id} onClick={() => void verify(p)}><BadgeCheck size={18} aria-hidden="true" /> Confirm</button> : <span className="pill pill-amber">Owner only</span>}</li>
         ))}
       </ul>
     </Card>
@@ -54,7 +54,7 @@ export default function Sales() {
   const list = useLoad<List>(farmApi, asked.length > 1 ? `/sales?find=${encodeURIComponent(asked)}` : `/sales?from=${range.days.from}&to=${range.days.to}`);
   return (
     <div className="fa">
-      <PageHeader title="Sales and invoices" subtitle="Every sale that was paid, with its invoice, and the cash box." actions={<Link to="/farm/sell" className="f-btn f-btn-main">Sell eggs</Link>} />
+      <PageHeader title="Sales and invoices" subtitle="Paid sales, invoices, cash box" actions={<Link to="/farm/sell" className="f-btn f-btn-main">Sell eggs</Link>} />
       <CashBox />
       <DayRange state={range} />
       <Loaded state={list}>
@@ -64,21 +64,21 @@ export default function Sales() {
           return (
             <>
               <StatTiles cols={4}>
-                <StatTile label="Sold for" icon={TrendingUp} tone="green" value={kes(standing.reduce((n, s) => n + s.total, 0))} hint={`${standing.length} ${standing.length === 1 ? "sale" : "sales"}`} />
+                <StatTile label="Sales" icon={TrendingUp} tone="green" value={kes(standing.reduce((n, s) => n + s.total, 0))} hint={`Count: ${standing.length}`} />
                 <StatTile label="Eggs" icon={FileText} tone="gold" value={formatEggs(standing.reduce((n, s) => n + s.eggs, 0))} />
                 <StatTile label="Cash" icon={Banknote} tone="teal" value={kes(sum("cash"))} />
                 <StatTile label="M-Pesa" icon={Smartphone} tone="navy" value={kes(sum("mpesa"))} />
               </StatTiles>
               <CheckCodes list={toCheck} onDone={() => void list.reload()} />
               <div className="dt fa-people">
-                <Find value={find} onChange={setFind} placeholder="Find a name, phone, invoice or M-Pesa code" />
-                {sales.length === 0 ? <Blank icon={FileText} title={asked ? "Nothing found" : "No sales in these days"} /> : (
+                <Find value={find} onChange={setFind} placeholder="Search name, phone, invoice or M-Pesa code" />
+                {sales.length === 0 ? <Blank icon={FileText} title={asked ? "No results" : "No sales for these days"} /> : (
                   <table>
                     <thead><tr><th>Sale</th><th className="hide-sm">Eggs</th><th className="hide-sm">Paid with</th><th className="hide-sm">Status</th><th className="num">Amount</th></tr></thead>
                     <tbody>
                       {sales.map((s) => (
                         <tr key={s.id} className={s.status === "voided" ? "off" : ""}>
-                          <td><Link to={`/farm/sales/${s.id}`} className="fa-open">{s.customerName}</Link><span className="fa-sub">{s.demo ? "Demo" : invoiceNo(s.number)}, {formatMoment(s.paidAt!)}</span><span className="fa-sub show-sm">{formatEggs(s.eggs)}, {paidWith(s)}</span>{s.status !== "collected" && <span className="show-sm"><StatusPill status={s.status} /></span>}</td>
+                          <td><Link to={`/farm/sales/${s.id}`} className="fa-open">{s.customerName}</Link><span className="fa-sub">{s.demo ? "Demo" : invoiceNo(s.number)} · {formatMoment(s.paidAt!)}</span><span className="fa-sub show-sm">{formatEggs(s.eggs)} · {paidWith(s)}</span>{s.status !== "collected" && <span className="show-sm"><StatusPill status={s.status} /></span>}</td>
                           <td className="hide-sm">{formatEggs(s.eggs)}</td>
                           <td className="hide-sm">{paidWith(s)}</td>
                           <td className="hide-sm"><StatusPill status={s.status} /></td>
@@ -89,7 +89,7 @@ export default function Sales() {
                   </table>
                 )}
               </div>
-              {sales.length === 500 && <p className="fa-note">Showing the newest 500. Choose fewer days to see the rest.</p>}
+              {sales.length === 500 && <p className="fa-note">Newest 500 shown · Choose fewer days</p>}
             </>
           );
         }}

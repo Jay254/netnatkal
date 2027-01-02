@@ -62,11 +62,11 @@ test("the owner sets up the farm; a new worker records deaths; the owner cancels
   // Business details
   await more(page, "Settings");
   await page.getByRole("button", { name: "Change details" }).click();
-  await page.getByLabel("Phone customers can call").fill("12");
+  await page.getByLabel("Phone", { exact: true }).fill("12");
   await page.getByRole("button", { name: "Save details" }).click();
   await expect(page.getByText("Enter a Kenyan mobile number, like 0712 345 678")).toBeVisible();
-  await page.getByLabel("Phone customers can call").fill("+254 722 000 111");
-  await page.getByLabel("Where the farm is").fill("Chematich, near Kitale");
+  await page.getByLabel("Phone", { exact: true }).fill("+254 722 000 111");
+  await page.getByLabel("Location", { exact: true }).fill("Chematich, near Kitale");
   await page.getByRole("button", { name: "Save details" }).click();
   await expect(page.getByRole("region", { name: "Business details" })).toContainText("0722000111");
 
@@ -97,7 +97,7 @@ test("the owner sets up the farm; a new worker records deaths; the owner cancels
   await sheet(page).getByLabel("Name").fill("Wanjiru Test");
   await sheet(page).getByText("Farm worker").click();
   await sheet(page).getByLabel("Phone").fill("0711 000 009");
-  await sheet(page).getByLabel("First password").fill("first-password");
+  await sheet(page).getByLabel("Temporary password").fill("first-password");
   await sheet(page).getByRole("button", { name: "Add staff" }).click();
   await expect(person).toBeVisible();
 
@@ -136,12 +136,12 @@ test("the owner sets up the farm; a new worker records deaths; the owner cancels
   await sheet(page).getByRole("button", { name: "Close" }).click();
   await expect(card.getByText(/^50 birds/)).toBeVisible();
 
-  // Turned off: the worker can't get back in.
+  // Disabled: the worker can't get back in.
   await more(page, "Staff");
   await person.click();
-  await sheet(page).getByRole("button", { name: "Turn account off" }).click();
-  await sheet(page).getByRole("button", { name: "Turn off", exact: true }).click();
-  await expect(page.getByRole("row").filter({ has: person })).toContainText("Turned off");
+  await sheet(page).getByRole("button", { name: "Disable account" }).click();
+  await sheet(page).getByRole("button", { name: "Disable", exact: true }).click();
+  await expect(page.getByRole("row").filter({ has: person })).toContainText("Disabled");
 });
 
 test("a lost connection doesn't look like being signed out", async ({ page }) => {
@@ -160,7 +160,7 @@ test("a worker starts the day and records supplies from the dashboard, and the m
   await mine.getByRole("button", { name: "Start work" }).click();
   await expect(mine).toContainText("at work");
   await page.getByRole("button", { name: "Record supplies" }).click();
-  await expect(sheet(page).getByText("Came in")).toHaveCount(0);
+  await expect(sheet(page).getByText("Received")).toHaveCount(0);
   await sheet(page).getByRole("button", { name: "Cancel", exact: true }).click();
   const manager = await (await browser.newContext()).newPage();
   await signInTo(manager, MANAGER);

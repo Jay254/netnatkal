@@ -16,7 +16,9 @@ export const ANY_STAFF = ['owner', 'manager', 'worker'] as const;
 export const OWNER_MANAGER = ['owner', 'manager'] as const;
 export const OWNER = ['owner'] as const;
 
-export type SignedInStaff = { id: string; name: string; email: string | null; phone: string | null; role: Role; mustChangePassword: boolean };
+/** `photo` is a version (when it last changed) for the photo's address, or null when they have none. */
+export type SignedInStaff = { id: string; name: string; email: string | null; phone: string | null; role: Role; mustChangePassword: boolean; photo: string | null };
+export const photoVersion = (photo: { updatedAt: Date } | null) => (photo ? photo.updatedAt.getTime().toString(36) : null);
 export type SignedInCustomer = { accountId: string; customerId: string; name: string; phone: string };
 
 declare module 'fastify' {
@@ -35,14 +37,20 @@ export const staffSessions = sessionStore<SignedInStaff>({
   cookie: 'farm_session',
   path: '/api/farm',
   days: 30,
-  save: ({ id, ownerId, expiresAt }) => prisma.staffSession.create({ data: { id, staffId: ownerId, expiresAt } }),
+  save: ({ id, ownerId, expiresAt, userAgent }) => prisma.staffSession.create({ data: { id, staffId: ownerId, expiresAt, userAgent } }),
   load: async (id) => {
-    const session = await prisma.staffSession.findUnique({ where: { id }, include: { staff: true } });
+    const session = await prisma.staffSession.findUnique({ where: { id }, include: { staff: { include: { photo: { select: { updatedAt: true } } } } } });
     if (!session || session.expiresAt <= new Date() || !session.staff.active) return null;
-    const { id: staffId, name, email, phone, role, mustChangePassword } = session.staff;
-    return { id: staffId, name, email, phone, role, mustChangePassword };
+    const { id: staffId, name, email, phone, role, mustChangePassword, photo } = session.staff;
+    return { id: staffId, name, email, phone, role, mustChangePassword, photo: photoVersion(photo) };
   },
   remove: (id) => prisma.staffSession.deleteMany({ where: { id } }),
+  // "Last used" moves on at most every five minutes, so browsing doesn't write to the database on every page.
+  // A sign-in from before devices were noted learns its browser the first time it is used.
+  touch: (id, userAgent) => prisma.$transaction([
+    prisma.staffSession.updateMany({ where: { id, lastUsedAt: { lt: new Date(Date.now() - 5 * 60_000) } }, data: { lastUsedAt: new Date() } }),
+    prisma.staffSession.updateMany({ where: { id, userAgent: null }, data: { userAgent } }),
+  ]),
 });
 
 export const customerSessions = sessionStore<SignedInCustomer>({

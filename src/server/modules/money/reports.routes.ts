@@ -1,10 +1,11 @@
 import type { FastifyInstance } from 'fastify';
 import { COMPANY_FILE } from '@shared/brand';
-import { addDays, dayStart, farmDay } from '@shared/time';
+import { addDays, dayStart, farmDay, formatDay } from '@shared/time';
 import { HttpError } from '@server/lib/http';
 import { range } from '@server/lib/range';
 import { OWNER, OWNER_MANAGER } from '@server/middleware/access';
 import { replay, stockBefore } from '@server/modules/eggs/ledger';
+import { replay as flockAt } from '@server/modules/flock/ledger';
 import { audit } from '@server/services/audit';
 import prisma from '@server/services/prisma';
 import { reportWorkbook } from './workbook/workbook';
@@ -15,7 +16,7 @@ const managers = { config: { access: OWNER_MANAGER } } as const;
 /** Everything about some days, counted from the same records the pages show. Money given back counts on the day it was given back. */
 export async function report(from: string, to: string) {
   const during = { gte: dayStart(from), lt: dayStart(addDays(to, 1)) };
-  const [opening, lines, firstCount, payments, refunds, expenses, sales, deaths] = await Promise.all([
+  const [opening, lines, firstCount, payments, refunds, expenses, sales, deaths, groups] = await Promise.all([
     stockBefore(prisma, during.gte),
     prisma.eggMovement.findMany({ where: { voidedAt: null, happenedAt: during }, orderBy: [{ happenedAt: 'asc' }, { enteredAt: 'asc' }, { id: 'asc' }], include: { collection: { select: { broken: true } } } }),
     prisma.eggMovement.findFirst({ where: { type: 'count', voidedAt: null }, orderBy: [{ happenedAt: 'asc' }, { enteredAt: 'asc' }, { id: 'asc' }], select: { id: true } }),
@@ -24,7 +25,16 @@ export async function report(from: string, to: string) {
     prisma.expense.findMany({ where: { voidedAt: null, happenedAt: during }, select: { amount: true, category: true, happenedAt: true } }),
     prisma.sale.findMany({ where: { paidAt: during, status: { not: 'voided' } }, select: { eggs: true, total: true, discount: true, customerName: true, customerId: true } }),
     prisma.flockEvent.aggregate({ where: { type: 'death', voidedAt: null, happenedAt: during }, _sum: { birds: true } }),
+    prisma.flockGroup.findMany({ where: { active: true }, select: { events: { where: { voidedAt: null, happenedAt: { lt: during.lt } } } } }),
   ]);
+
+  // Laying birds on the last day, for an estimated laying rate. One figure stands for every day, so it is never a count.
+  const laying = { birds: 0, provisional: false };
+  for (const g of groups) {
+    try {
+      for (const s of flockAt(g.events).values()) if (s.laying === 'laying' && s.birds > 0) { laying.birds += s.birds; laying.provisional ||= s.provisional; }
+    } catch { /* a history that doesn't add up is left out; the Flock page shows the problem */ }
+  }
 
   const days = new Map<string, Day>();
   for (let d = from; d <= to; d = addDays(d, 1)) days.set(d, { day: d, collected: 0, sold: 0, cash: 0, mpesa: 0, refunds: 0, spent: 0 });
@@ -63,13 +73,13 @@ export async function report(from: string, to: string) {
   const buyers = new Map<string, { name: string; eggs: number; total: number; sales: number }>();
   for (const s of sales) {
     const key = s.customerId ?? 'walk-in';
-    const b = buyers.get(key) ?? { name: s.customerId ? s.customerName : 'Not on the customer list', eggs: 0, total: 0, sales: 0 };
+    const b = buyers.get(key) ?? { name: s.customerId ? s.customerName : 'Walk-in', eggs: 0, total: 0, sales: 0 };
     buyers.set(key, { ...b, eggs: b.eggs + s.eggs, total: b.total + s.total, sales: b.sales + 1 });
   }
   return {
     from, to, days: [...days.values()], eggs, money,
-    sales: { count: sales.length, eggs: sales.reduce((n, s) => n + s.eggs, 0), discounts: sales.reduce((n, s) => n + s.discount, 0) },
-    birdsDied: deaths._sum.birds ?? 0,
+    sales: { count: sales.length, eggs: sales.reduce((n, s) => n + s.eggs, 0), total: sales.reduce((n, s) => n + s.total, 0), discounts: sales.reduce((n, s) => n + s.discount, 0) },
+    birdsDied: deaths._sum.birds ?? 0, laying,
     expenses: [...kinds].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount),
     buyers: [...buyers.values()].sort((a, b) => b.total - a.total).slice(0, 10),
   };
@@ -89,7 +99,10 @@ export async function reportRoutes(app: FastifyInstance) {
     const today = farmDay();
     const { from, to } = range(req.query, today, today);
     const file = await reportWorkbook(from, to);
-    await audit(prisma, req, { action: 'Downloaded the Excel report', description: from === to ? from : `${from} to ${to}` });
+    // "1 Dec – 30 Dec 2026": the first day's year only when the days cross into a new year.
+    const day = (d: string) => formatDay(dayStart(d));
+    const days = from === to ? day(from) : `${from.slice(0, 4) === to.slice(0, 4) ? day(from).replace(/ \d{4}$/, '') : day(from)} – ${day(to)}`;
+    await audit(prisma, req, { action: 'Downloaded the Excel report', description: days });
     return res
       .header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
       .header('content-disposition', `attachment; filename="${COMPANY_FILE}_Farm_Report_${from}_to_${to}.xlsx"`)

@@ -3,14 +3,16 @@ import type { Prisma, Staff } from '@prisma/client';
 import type { FastifyInstance } from 'fastify';
 import { editStaffSchema, newStaffSchema, setPasswordSchema } from '@shared/schemas';
 import { HttpError, isTaken, read } from '@server/lib/http';
-import { OWNER, staffSessions } from '@server/middleware/access';
+import { ANY_STAFF, OWNER, photoVersion, staffSessions } from '@server/middleware/access';
 import { forgetLoginFailures } from '@server/modules/auth/auth.routes';
 import { audit } from '@server/services/audit';
 import prisma from '@server/services/prisma';
+import { removePhoto, savePhoto, sendPhoto } from './photo';
 
 type ById = { Params: { id: string } };
 
-const view = ({ id, name, email, phone, role, active, demo, mustChangePassword }: Staff) => ({ id, name, email, phone, role, active, demo, mustChangePassword });
+const view = ({ id, name, email, phone, role, active, demo, mustChangePassword, photo }: Staff & { photo?: { updatedAt: Date } | null }) => ({ id, name, email, phone, role, active, demo, mustChangePassword, photo: photoVersion(photo ?? null) });
+const withPhoto = { photo: { select: { updatedAt: true } } } as const;
 const ownerOnly = { config: { access: OWNER } } as const;
 
 function explainTaken(err: unknown): never {
@@ -28,7 +30,7 @@ async function find(tx: Prisma.TransactionClient, id: string) {
 /** Staff accounts. Only the owner gets here, and this is the only way to make one besides `npm run owner:create`. */
 export default async function staffRoutes(app: FastifyInstance) {
   app.get('/', ownerOnly, async () => {
-    const staff = await prisma.staff.findMany({ orderBy: [{ active: 'desc' }, { role: 'asc' }, { name: 'asc' }] });
+    const staff = await prisma.staff.findMany({ orderBy: [{ active: 'desc' }, { role: 'asc' }, { name: 'asc' }], include: withPhoto });
     return { staff: staff.map(view) };
   });
 
@@ -60,6 +62,11 @@ export default async function staffRoutes(app: FastifyInstance) {
     staffSessions.forget();
     return { staff: view(staff) };
   });
+
+  /** Anyone signed in may see a colleague's photo; only the owner sets or removes someone else's (your own is under /auth/photo). */
+  app.get<ById>('/:id/photo', { config: { access: ANY_STAFF } }, async (req, res) => sendPhoto(req.params.id, res));
+  app.put<ById>('/:id/photo', ownerOnly, async (req) => savePhoto(req, req.params.id));
+  app.delete<ById>('/:id/photo', ownerOnly, async (req) => removePhoto(req, req.params.id));
 
   /** For someone who forgot theirs: they choose a new one at the next sign-in. */
   app.post<ById>('/:id/password', ownerOnly, async (req) => {

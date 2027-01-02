@@ -20,14 +20,17 @@ type Options<Person> = {
   /** The cookie is only sent to these addresses, so one side's session never reaches the other. */
   path: string;
   days: number;
-  save: (row: { id: string; ownerId: string; expiresAt: Date }) => Promise<unknown>;
+  /** `userAgent` is the browser's description of itself, for a list of signed-in devices. */
+  save: (row: { id: string; ownerId: string; expiresAt: Date; userAgent: string | null }) => Promise<unknown>;
   /** The person behind a session that is still valid, or null. */
   load: (id: string) => Promise<Person | null>;
+  /** Notes that a session was used, from this browser. Called when it is looked up in the database, so at most every CACHE_MS. */
+  touch?: (id: string, userAgent: string | null) => Promise<unknown>;
   remove: (id: string) => Promise<unknown>;
 };
 
 /** Sign-ins kept in the database and named by a random cookie that page scripts can't read. */
-export function sessionStore<Person>({ cookie, path, days, save, load, remove }: Options<Person>) {
+export function sessionStore<Person>({ cookie, path, days, save, load, remove, touch }: Options<Person>) {
   const cache = new Map<string, { person: Person; until: number }>();
   const setCookie = (req: FastifyRequest, res: FastifyReply, value: string, maxAge: number) =>
     res.header('Set-Cookie', `${cookie}=${value}; Path=${path}; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${req.protocol === 'https' ? '; Secure' : ''}`);
@@ -35,7 +38,8 @@ export function sessionStore<Person>({ cookie, path, days, save, load, remove }:
   return {
     async start(req: FastifyRequest, res: FastifyReply, ownerId: string): Promise<void> {
       const token = crypto.randomBytes(32).toString('base64url');
-      await save({ id: hash(token), ownerId, expiresAt: new Date(Date.now() + days * DAY_MS) });
+      const userAgent = req.headers['user-agent']?.slice(0, 400) || null;
+      await save({ id: hash(token), ownerId, expiresAt: new Date(Date.now() + days * DAY_MS), userAgent });
       setCookie(req, res, token, days * 86_400);
     },
     async find(req: FastifyRequest): Promise<Person | null> {
@@ -46,7 +50,11 @@ export function sessionStore<Person>({ cookie, path, days, save, load, remove }:
       if (known && known.until > Date.now()) return known.person;
       const person = await load(id);
       if (cache.size > 2000) cache.clear();
-      if (person) cache.set(id, { person, until: Date.now() + CACHE_MS });
+      if (person) {
+        cache.set(id, { person, until: Date.now() + CACHE_MS });
+        // Never holds up the request: a missed "last used" only makes the device list a little out of date.
+        touch?.(id, req.headers['user-agent']?.slice(0, 400) || null).catch(() => {});
+      }
       else cache.delete(id);
       return person;
     },
@@ -58,6 +66,8 @@ export function sessionStore<Person>({ cookie, path, days, save, load, remove }:
       }
       setCookie(req, res, '', 0);
     },
+    /** The stored id of this request's session, to keep it while ending the others. */
+    idOf: (req: FastifyRequest): string | null => { const token = readCookie(req, cookie); return token ? hash(token) : null; },
     /** Call after changing or signing out people, so the next request looks them up again. */
     forget: () => cache.clear(),
   };

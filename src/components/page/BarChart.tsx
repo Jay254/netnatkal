@@ -12,10 +12,10 @@ export default function BarChart({ bars, label, format, tone = "green" }: { bars
   const best = bars.reduce<Bar | null>((a, b) => (b.value > 0 && (!a || b.value > a.value) ? b : a), null);
   const shown = bars.find((b) => b.key === at) ?? best;
   // As many day names as fit on a phone without touching each other.
-  const every = Math.ceil(bars.length / 6);
+  const every = Math.ceil(bars.length / 5);
   return (
     <figure className={`bc bc-${tone}`} aria-label={label}>
-      <figcaption>{shown ? <><b>{format(shown.value)}</b> <span>{shown.title}{at === null && ", the best day"}</span></> : <span>Nothing in these days yet.</span>}</figcaption>
+      <figcaption>{shown ? <><b>{format(shown.value)}</b> <span>{at === null && "Best day: "}{shown.title}</span></> : <span>No records for these days</span>}</figcaption>
       <div className="bc-plot" onPointerLeave={() => setAt(null)}>
         {bars.map((b) => (
           <button

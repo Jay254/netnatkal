@@ -15,6 +15,6 @@ export type Purchase = {
   lines: { itemId: string; name: string; unit: string; quantity: number; received: number | null; cost: number }[]; paid: { at: string; from: PaidFrom } | null;
 };
 export const KINDS: Record<ItemKind, { label: string; Icon: LucideIcon }> = {
-  feed: { label: "Feed", Icon: Wheat }, medicine: { label: "Medicine", Icon: HeartPulse }, packaging: { label: "Trays and packing", Icon: Package }, other: { label: "Other", Icon: Boxes },
+  feed: { label: "Feed", Icon: Wheat }, medicine: { label: "Medicine", Icon: HeartPulse }, packaging: { label: "Packaging", Icon: Package }, other: { label: "Other", Icon: Boxes },
 };
 export const amount = (n: number, unit: string) => `${n.toLocaleString("en-KE")} ${unit}`;

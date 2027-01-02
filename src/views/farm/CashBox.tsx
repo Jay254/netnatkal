@@ -22,11 +22,11 @@ const over = (n: number) => (n === 0 ? "Exactly right" : `${kes(Math.abs(n))} ${
 function BoxSum({ box }: { box: Box }) {
   return (
     <dl className="fe-sum">
-      <div><dt>Left in the box last time</dt><dd>{kes(box.opening)}</dd></div>
-      <div><dt>Cash from sales</dt><dd>+ {kes(box.cashIn)}</dd></div>
-      {box.refunds > 0 && <div><dt>Cash given back</dt><dd>− {kes(box.refunds)}</dd></div>}
-      {box.spent !== 0 && <div><dt>{box.spent > 0 ? "Paid out for expenses" : "Expenses cancelled"}</dt><dd>{box.spent > 0 ? "− " : "+ "}{kes(Math.abs(box.spent))}</dd></div>}
-      <div className="total"><dt>Should be in the box</dt><dd>{signed(box.expected)}</dd></div>
+      <div><dt>Opening cash</dt><dd>{kes(box.opening)}</dd></div>
+      <div><dt>Cash sales</dt><dd>+ {kes(box.cashIn)}</dd></div>
+      {box.refunds > 0 && <div><dt>Refunds</dt><dd>− {kes(box.refunds)}</dd></div>}
+      {box.spent !== 0 && <div><dt>{box.spent > 0 ? "Expenses paid" : "Expenses cancelled"}</dt><dd>{box.spent > 0 ? "− " : "+ "}{kes(Math.abs(box.spent))}</dd></div>}
+      <div className="total"><dt>Expected</dt><dd>{signed(box.expected)}</dd></div>
     </dl>
   );
 }
@@ -48,11 +48,11 @@ function CountForm({ page, onSaved }: { page: Page; onSaved: () => void }) {
   return (
     <form className="f-form" onSubmit={save} noValidate>
       <BoxSum box={page.box} />
-      <NumberField required label="Cash you counted" unit="KES" step={50} value={counted} onChange={setCounted} error={errorFor("counted")} hint={difference === null ? "Count every note and coin in the box." : page.lastAt ? over(difference) : "The first count is where the cash record starts."} />
-      <NumberField label="How much are you taking out?" unit="KES" step={500} value={takenOut} onChange={setTakenOut} error={errorFor("takenOut")} hint={counted === null ? "To the bank or the owner. The rest stays for change." : `${kes(Math.max(0, counted - (takenOut ?? 0)))} stays in the box.`} />
-      <TextField label={difference && page.lastAt ? "What do you think happened?" : "Note (optional)"} value={note} onChange={setNote} maxLength={300} error={errorFor("note")} />
+      <NumberField required label="Cash counted" unit="KES" step={50} value={counted} onChange={setCounted} error={errorFor("counted")} hint={difference === null ? "Every note and coin" : page.lastAt ? over(difference) : "The first count starts the cash record"} />
+      <NumberField label="Taken out" unit="KES" step={500} value={takenOut} onChange={setTakenOut} error={errorFor("takenOut")} hint={counted === null ? "To bank or owner · The rest stays as change" : `Stays in box: ${kes(Math.max(0, counted - (takenOut ?? 0)))}`} />
+      <TextField label={difference && page.lastAt ? "Reason for difference" : "Note (optional)"} value={note} onChange={setNote} maxLength={300} error={errorFor("note")} />
       <FormError>{otherError("counted", "takenOut", "note")}</FormError>
-      <p className="fa-note">Count the eggs in the store too, on the <Link to="/farm/eggs" className="f-link">Eggs collection</Link> page.</p>
+      <p className="fa-note">Also count the egg store (<Link to="/farm/eggs" className="f-link">Eggs collection</Link>)</p>
       <Submit busy={busy}>Close the day</Submit>
     </form>
   );
@@ -61,12 +61,12 @@ function CountForm({ page, onSaved }: { page: Page; onSaved: () => void }) {
 const SHOWN = 5;
 function Counts({ closes }: { closes: Close[] }) {
   const [all, setAll] = useState(false);
-  if (!closes.length) return <p className="fa-note">None yet. The first count is where the cash record starts.</p>;
+  if (!closes.length) return <p className="fa-note">None · The first count starts the cash record</p>;
   return (
     <>
       <div className="db-tbl">
         <table>
-          <thead><tr><th>Counted</th><th className="n wide">Should be</th><th className="n">In the box</th><th className="n">Difference</th><th className="n wide">Taken out</th></tr></thead>
+          <thead><tr><th>Date</th><th className="n wide">Expected</th><th className="n">Counted</th><th className="n">Difference</th><th className="n wide">Taken out</th></tr></thead>
           <tbody>
             {(all ? closes : closes.slice(0, SHOWN)).map((c) => (
               <tr key={c.id}>
@@ -96,19 +96,19 @@ export default function CashBox() {
           <section className="fa-card cb" aria-label="Cash box">
             <div className="cb-now">
               <span className="fa-icon"><Banknote size={24} aria-hidden="true" /></span>
-              <div><h2>Cash box</h2><p className="fa-card-sub">{p.lastAt ? `Last counted ${formatMoment(p.lastAt)}` : "Never counted before"}</p></div>
-              <p className="cb-sum"><b>{signed(p.box.expected)}</b><span>should be in it now</span></p>
-              <button type="button" className="f-btn" onClick={() => setCounting(true)}><Coins size={18} aria-hidden="true" /> Count and close the day</button>
+              <div><h2>Cash box</h2><p className="fa-card-sub">{p.lastAt ? `Last count: ${formatMoment(p.lastAt)}` : "Last count: none"}</p></div>
+              <p className="cb-sum"><b>{signed(p.box.expected)}</b><span>Expected now</span></p>
+              <button type="button" className="f-btn" onClick={() => setCounting(true)}><Coins size={18} aria-hidden="true" /> Close the day</button>
             </div>
             <details className="fa-more">
-              <summary>How it adds up, and earlier counts</summary>
+              <summary>Breakdown and earlier counts</summary>
               <div className="cb-more"><div><h3>Since the last count</h3><BoxSum box={p.box} /></div><div><h3>Earlier counts</h3><Counts closes={p.closes.map((c, i) => ({ ...c, first: i === p.closes.length - 1 && p.closes.length < 60 }))} /></div></div>
             </details>
           </section>
         )}
       </Loaded>
       {counting && page.data && (
-        <Sheet icon={Coins} title="Close the day" about="Count the cash box, and compare it with what the records say." onClose={() => setCounting(false)}>
+        <Sheet icon={Coins} title="Close the day" about="Count cash · compare with records" onClose={() => setCounting(false)}>
           <CountForm page={page.data} onSaved={() => { setCounting(false); void page.reload(); }} />
         </Sheet>
       )}

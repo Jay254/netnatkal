@@ -17,7 +17,7 @@ import { dayLabel, DayRange, useDays } from "./parts";
 import WorkDay, { type WorkDays, type WorkRow } from "./WorkDay";
 
 const worked = (r: { inAt: string; outAt: string | null }) => (r.outAt ? Math.round((+new Date(r.outAt) - +new Date(r.inAt)) / 60_000) : 0);
-const hours = (minutes: number) => `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+const hours = (minutes: number) => `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ""}`;
 
 function FixForm({ people, row, onClose, onSaved }: { people: WorkDays["people"]; row?: WorkRow; onClose: () => void; onSaved: () => void }) {
   const [staffId, setStaffId] = useState(row?.staffId ?? "");
@@ -38,15 +38,15 @@ function FixForm({ people, row, onClose, onSaved }: { people: WorkDays["people"]
     }
   };
   return (
-    <Sheet icon={PencilLine} title="Correct a day" about="For a day somebody forgot to start or end." onClose={onClose}>
+    <Sheet icon={PencilLine} title="Correct a day" about="Missed start or end" onClose={onClose}>
       <form className="f-form" onSubmit={save} noValidate>
-        {row ? <p className="fa-strong">{row.name}, {dayLabel(row.day)}</p> : <>
-          <SelectField required half label="Who?" value={staffId} onChange={setStaffId} error={missing}><option value="">Choose</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</SelectField>
-          <DateField required half label="Which day?" value={day} max={farmDay()} onChange={setDay} />
+        {row ? <p className="fa-strong">{row.name} · {dayLabel(row.day)}</p> : <>
+          <SelectField required half label="Staff" value={staffId} onChange={setStaffId} error={missing}><option value="">Choose</option>{people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</SelectField>
+          <DateField required half label="Date" value={day} max={farmDay()} onChange={setDay} />
         </>}
-        <TextField required half label="Started" type="time" value={start} onChange={setStart} error={errorFor("inAt")} />
-        <TextField half label="Ended (empty if still working)" type="time" value={end} onChange={setEnd} error={errorFor("outAt")} />
-        <TextField required label="Why are you changing it?" placeholder="e.g. Forgot to sign out" value={reason} onChange={setReason} error={errorFor("reason")} />
+        <TextField required half label="Start" type="time" value={start} onChange={setStart} error={errorFor("inAt")} />
+        <TextField half label="End (blank if still working)" type="time" value={end} onChange={setEnd} error={errorFor("outAt")} />
+        <TextField required label="Reason" placeholder="e.g. Forgot to sign out" value={reason} onChange={setReason} error={errorFor("reason")} />
         <FormError>{otherError("inAt", "outAt", "reason")}</FormError>
         <Submit busy={busy}>Save</Submit>
       </form>
@@ -63,26 +63,26 @@ export default function Attendance() {
   const [fixing, setFixing] = useState<{ row?: WorkRow } | null>(null);
   return (
     <div className="fa">
-      <PageHeader title="Attendance" subtitle={manages ? "Who was at work, and when." : "Start your day, and end it before you leave."} actions={manages && <button type="button" className="f-btn" onClick={() => setFixing({})}><PencilLine size={18} aria-hidden="true" /> Correct a day</button>} />
+      <PageHeader title="Attendance" subtitle={manages ? "Start and end times" : "Start on arrival · End before leaving"} actions={manages && <button type="button" className="f-btn" onClick={() => setFixing({})}><PencilLine size={18} aria-hidden="true" /> Correct a day</button>} />
       <Loaded state={page}>
         {(p) => {
           const minutes = p.rows.reduce((n, r) => n + worked(r), 0);
           const days = [...new Set(p.rows.map((r) => r.day))];
           return (
             <>
-              <WorkDay days={p} onChanged={page.reload} />
+              {user?.role !== "owner" && <WorkDay days={p} onChanged={page.reload} />}
               <DayRange state={range} />
               {manages && <StatTiles cols={3}>
-                <StatTile label="At work now" icon={Users} tone="green" value={p.rows.filter((r) => r.day === p.today && !r.outAt).length} hint={`of ${p.people.length}`} />
-                <StatTile label="Hours worked" icon={Clock} tone="teal" value={hours(minutes)} hint="Finished days only" />
-                <StatTile label="Never ended" icon={PencilLine} tone="gold" value={p.rows.filter((r) => r.day !== p.today && !r.outAt).length} hint="Correct these days" />
+                <StatTile label="At work" icon={Users} tone="green" value={p.rows.filter((r) => r.day === p.today && !r.outAt).length} hint={`Staff: ${p.people.length}`} />
+                <StatTile label="Hours" icon={Clock} tone="teal" value={hours(minutes)} hint="Finished days only" />
+                <StatTile label="Not ended" icon={PencilLine} tone="gold" value={p.rows.filter((r) => r.day !== p.today && !r.outAt).length} hint="Needs correction" />
               </StatTiles>}
-              {days.length === 0 ? <section className="fa-card"><Blank icon={Clock} title="Nobody recorded in these days" /></section> : days.map((day) => (
-                <Card key={day} title={dayLabel(day, { weekday: "long", day: "numeric", month: "long" })}>
+              {days.length === 0 ? <section className="fa-card"><Blank icon={Clock} title="No records for these days" /></section> : days.map((day) => (
+                <Card key={day} title={dayLabel(day, { weekday: "short", day: "numeric", month: "short" })}>
                   <ul className="fa-rows">
                     {p.rows.filter((r) => r.day === day).map((r) => (
                       <li key={r.staffId}>
-                        <span className="dt-person"><Avatar name={r.name} size="sm" /><span>{r.name}<small>{timeOf(r.inAt)} to {r.outAt ? timeOf(r.outAt) : day === p.today ? "now" : "not ended"}</small>{r.changedBy && <small>Corrected by {r.changedBy}: {r.reason}</small>}</span></span>
+                        <span className="dt-person"><Avatar name={r.name} size="sm" /><span>{r.name}<small>{timeOf(r.inAt)} – {r.outAt ? timeOf(r.outAt) : day === p.today ? "now" : "not ended"}</small>{r.changedBy && <small>Corrected: {r.changedBy} · {r.reason}</small>}</span></span>
                         <span className="at-end">{r.outAt && <b>{hours(worked(r))}</b>}{manages && <button type="button" className="f-link" onClick={() => setFixing({ row: r })} aria-label={`Correct ${r.name}`}>Correct</button>}</span>
                       </li>
                     ))}

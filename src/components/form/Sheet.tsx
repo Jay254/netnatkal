@@ -74,7 +74,7 @@ export default function Sheet({ icon: Icon, title, about, onClose, onBack, child
         <div className="fm-head-row">
           {onBack && <button type="button" className="f-close" onClick={onBack} aria-label="Back"><ArrowLeft aria-hidden="true" /></button>}
           {Icon && !onBack && <span className="fm-head-icon" aria-hidden="true"><Icon size={22} /></span>}
-          <div className="fm-head-text"><h2 id={id}>{title}</h2><p>{about && (/[.?!]$/.test(about) ? about : `${about}.`)} <span className="f-req-note">Fields marked <span className="fm-req">*</span> are required.</span></p></div>
+          <div className="fm-head-text"><h2 id={id}>{title}</h2><p>{about?.replace(/\.$/, "")}<span className="f-req-note">{about && " · "}Fields marked <span className="fm-req">*</span> are required</span></p></div>
           <button type="button" className="f-close" onClick={onClose} aria-label="Close"><X aria-hidden="true" /></button>
         </div>
         {stepped && (

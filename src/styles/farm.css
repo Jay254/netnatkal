@@ -333,6 +333,37 @@ label.cm-cell.off { cursor: default; opacity: .6; }
 .bc-kpis b { font-family: var(--font-display); font-size: 17px; font-weight: 500; }
 .fa-days { overflow-x: auto; }
 .fa-days:focus-visible { outline: 3px solid var(--ink); }
+.rp-days-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; }
+.rp-days-head h2 { margin: 0; font-size: 17px; font-weight: 650; }
+.rp-none { padding: 0 16px 16px; }
+.rp-dash { color: var(--muted); }
+/* My account: one compact card, the avatar and name beside the buttons. */
+.ac-me { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.ac-who { flex: 1 1 220px; min-width: 0; }
+.ac-who h2 { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 20px; font-weight: 650; }
+.ac-me .f-actions { margin: 0; }
+.ac-photo { position: relative; padding: 0; border: 0; background: none; border-radius: 999px; cursor: pointer; flex-shrink: 0; }
+.ac-photo:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.ac-photo-badge { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--green); color: #fff; border: 2px solid var(--surface); }
+.ac-photo-link { min-height: 32px; font-size: 14.5px; }
+/* The two cards line up: same header height whether or not there is a link, same height overall. */
+.ac-grid { align-items: stretch !important; }
+.ac-grid .fa-card-head { min-height: 44px; }
+.ac-grid .fa-card { display: flex; flex-direction: column; }
+.ac-grid .fa-card > .f-actions { margin-top: auto; }
+.ac-devices li { align-items: center; }
+.ac-devices .fa-icon { flex-shrink: 0; }
+.ph-sheet { justify-items: center; text-align: center; }
+.ph-face { padding: 8px 0; }
+.st-photo { display: flex; align-items: center; gap: 14px; }
+.st-photo .f-btn { flex: 0 0 auto; }
+.ph-face .dt-av-xl { width: 160px; height: 160px; font-size: 44px; }
+.ph-sheet .f-actions { width: 100%; justify-content: center; }
+@media (max-width: 600px) { .ac-me .f-actions { flex: 1 1 100%; flex-direction: column; } }
+@media (max-width: 480px) { .rp-wd { display: none; } }
+.fa-days tfoot tr > * { padding: 12px 16px; text-align: right; color: var(--ink); border-bottom: 0; border-top: 2px solid var(--green); background: var(--bg-2); font-weight: 700; }
+.fa-days tfoot .et-n b { font-weight: 750; }
+.fa-days tfoot th { text-align: left; }
 .fa-days td, .fa-days th { white-space: nowrap; }
 @media (max-width: 760px) { .page-body .fa-days th, .fa-days td { padding-inline: 10px !important; } }
 
@@ -343,6 +374,25 @@ label.cm-cell.off { cursor: default; opacity: .6; }
 .at-end { flex-shrink: 0; display: grid; justify-items: end; }
 .ac > .fa-log, .ac > .f-btn { margin: 0 16px 16px; }
 .ac .fa-log { max-height: none; }
+/* Activity: filters on one row, entries that open for details, repeats folded into one row. */
+.al-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 16px 16px 8px; }
+.al-filters > * { margin: 0; }
+.al-filters .f-field { flex: 0 1 220px; }
+.al-filters .dt-toolbar { flex: 1 1 240px; padding: 0; border: 0; margin: 0; }
+.al-filters .dt-toolbar .f-input { width: 100%; max-width: none; }
+@media (max-width: 600px) { .al-filters .f-field { flex: 1 1 100%; } }
+.fa-log .al-pill { display: inline-block; margin-left: 6px; vertical-align: 1px; font-size: 12px; color: var(--ink-2); }
+.fa-log .al-entry details summary { cursor: pointer; list-style: none; }
+.fa-log .al-entry details summary::-webkit-details-marker { display: none; }
+.fa-log .al-entry details[open] > summary span { color: var(--ink); }
+.fa-log .al-group > details > summary span::after { content: ' ▾'; color: var(--muted); }
+.fa-log .al-group ul { margin: 6px 0 0; }
+.fa-log .al-group ul .al-entry { border-top: 1px dashed var(--border); }
+.al-more { margin: 6px 0 0; display: grid; gap: 4px; font-size: 14px; }
+.al-more div { display: flex; gap: 8px; }
+.al-more dt { min-width: 96px; color: var(--ink-2); }
+.al-more dd { margin: 0; overflow-wrap: anywhere; }
+.al-more-row { display: flex; align-items: center; gap: 12px; margin: 0 16px 16px; }
 
 /* Taking the money is always in reach, however long the form gets */
 @media (min-width: 1000px) { .sl-pay { padding-bottom: 0; } .sl-pay .f-form > :last-child { position: sticky; bottom: 0; z-index: 1; margin: 0 -20px; padding: 14px 20px 18px; border-top: 1px solid var(--border); border-radius: 0 0 15px 15px; background: var(--surface); } }
@@ -382,13 +432,17 @@ label.cm-cell.off { cursor: default; opacity: .6; }
 
 /* Printing: only the paper, or a report without its buttons */
 .fa .fa-print { display: none; }
+.rp-period { margin: -4px 0 0; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.fe-sum .rp-sub { border-top: 1px solid var(--border); }
+.fe-sum .rp-sub dt { color: var(--ink); font-weight: 600; }
 @media print {
   @page { margin: 14mm; }
-  .sidebar, .topbar, .bottomnav, .fa-range, .pg-actions, .fa-back, .iv-side { display: none !important; }
+  .sidebar, .topbar, .bottomnav, .fa-range, .pg-actions, .fa-back, .iv-side, .rp-days-head button { display: none !important; }
   body, .app, .main, .page-body { background: #fff !important; }
   .fa, .page-body { padding: 0 !important; }
   .iv { border: 0; padding: 0; }
   .fa .fa-print { display: block; font-size: 18px; font-weight: 700; }
+  .rp-period { font-size: 18px; font-weight: 700; color: var(--ink); }
   .fa-card, .pg-stat { break-inside: avoid; box-shadow: none; }
   .bc-plot i, .sh-list em, .sh-list i { print-color-adjust: exact; }
 }
@@ -578,3 +632,11 @@ label.cm-cell.off { cursor: default; opacity: .6; }
   .cb-sum { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; text-align: left; }
   .cb-now > .f-btn { grid-column: 1 / -1; }
 }
+/* Settings: one row per fact, label left and value right; unset values in grey. */
+.st-set .fa-facts { display: grid; gap: 0; margin: 0; font-size: inherit; color: inherit; }
+.st-set .fa-facts div { display: flex; }
+.st-none { color: var(--muted); font-weight: 500; }
+.st-pill { margin-left: 8px; font-size: 12px; vertical-align: 1px; }
+.st-card { max-width: 760px; }
+.st-card .f-actions { flex-wrap: wrap; }
+.st-card .f-actions .f-btn { flex: 1 1 200px; }
