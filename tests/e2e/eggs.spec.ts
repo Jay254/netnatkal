@@ -264,8 +264,10 @@ test("the owner changes the egg price", async ({ page }) => {
   await signInTo(page, OWNER);
   await page.goto("/farm/settings");
   await page.getByRole("button", { name: "Change price" }).click();
-  await page.getByRole("button", { name: "One tray (30 eggs): 10 more" }).click();
-  await expect(page.getByLabel("One tray (30 eggs)", { exact: true })).toHaveValue("430");
+  await page.getByRole("button", { name: "Tray (30): 10 more" }).click();
+  await expect(page.getByLabel("Tray (30)", { exact: true })).toHaveValue("430");
   await page.getByRole("button", { name: "Save price" }).click();
-  await expect(page.getByLabel("Latest changes").getByText("Set the egg price · KES 430 a tray, KES 14 an egg").first()).toBeVisible();
+  await expect(page.getByText("Price saved")).toBeVisible();
+  await page.goto("/farm/activity");
+  await expect(page.getByLabel("Activity", { exact: true }).getByText("Set the egg price · KES 430 a tray, KES 14 an egg").first()).toBeVisible();
 });

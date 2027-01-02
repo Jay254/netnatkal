@@ -632,3 +632,11 @@ label.cm-cell.off { cursor: default; opacity: .6; }
   .cb-sum { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 8px; text-align: left; }
   .cb-now > .f-btn { grid-column: 1 / -1; }
 }
+/* Settings: one row per fact, label left and value right; unset values in grey. */
+.st-set .fa-facts { display: grid; gap: 0; margin: 0; font-size: inherit; color: inherit; }
+.st-set .fa-facts div { display: flex; }
+.st-none { color: var(--muted); font-weight: 500; }
+.st-pill { margin-left: 8px; font-size: 12px; vertical-align: 1px; }
+.st-card { max-width: 760px; }
+.st-card .f-actions { flex-wrap: wrap; }
+.st-card .f-actions .f-btn { flex: 1 1 200px; }

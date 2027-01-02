@@ -62,11 +62,11 @@ test("the owner sets up the farm; a new worker records deaths; the owner cancels
   // Business details
   await more(page, "Settings");
   await page.getByRole("button", { name: "Change details" }).click();
-  await page.getByLabel("Phone customers can call").fill("12");
+  await page.getByLabel("Phone", { exact: true }).fill("12");
   await page.getByRole("button", { name: "Save details" }).click();
   await expect(page.getByText("Enter a Kenyan mobile number, like 0712 345 678")).toBeVisible();
-  await page.getByLabel("Phone customers can call").fill("+254 722 000 111");
-  await page.getByLabel("Where the farm is").fill("Chematich, near Kitale");
+  await page.getByLabel("Phone", { exact: true }).fill("+254 722 000 111");
+  await page.getByLabel("Location", { exact: true }).fill("Chematich, near Kitale");
   await page.getByRole("button", { name: "Save details" }).click();
   await expect(page.getByRole("region", { name: "Business details" })).toContainText("0722000111");
 
