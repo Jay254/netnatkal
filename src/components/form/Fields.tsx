@@ -150,7 +150,7 @@ export function Tick({ label, checked, onChange, error }: { label: ReactNode; ch
 export const FormError = ({ children }: { children?: string }) =>
   children ? <p className="f-alert" role="alert"><AlertCircle size={20} aria-hidden="true" /> {children}</p> : null;
 
-/** The save button, with Cancel beside it in a sheet. `about` is who or what the form is about, once typed. `alone` is for a small form that has its own way back. */
+/** The save button, with Cancel beside it in a sheet. `about` is who or what the form is about, shown once typed and only if the title doesn't already say it. `alone` is for a small form that has its own way back. */
 export function Submit({ busy, children, busyLabel = "Saving…", about, alone, off }: { busy: boolean; off?: boolean; children: ReactNode; busyLabel?: string; about?: string; alone?: boolean }) {
   const close = use(SheetClose);
   const sheet = use(SheetSteps);
@@ -160,7 +160,7 @@ export function Submit({ busy, children, busyLabel = "Saving…", about, alone, 
   const below = sheet && !alone;
   const buttons = (
     <div className="f-save">
-      {below && <p className="fm-status"><Gauge size={15} aria-hidden="true" /><b>{sheet.title}</b><span>{[about !== undefined && (about.trim() || "Untitled"), sheet.percent !== null && `${sheet.percent}%`].filter(Boolean).map((t) => ` · ${t}`)}</span></p>}
+      {below && <p className="fm-status"><Gauge size={15} aria-hidden="true" /><b>{sheet.title}</b><span>{[about?.trim() && !sheet.title.includes(about.trim()) && about.trim(), sheet.percent !== null && `${sheet.percent}%`].filter(Boolean).map((t) => ` · ${t}`)}</span></p>}
       {close && !alone && <button type="button" className="f-btn" onClick={close} disabled={busy}>Cancel</button>}
       <button type="submit" form={below ? formId : undefined} className="f-btn f-btn-main" disabled={busy || off}>
         {busy ? <><AppLoader size={20} color="currentColor" /> {busyLabel}</> : <><Check size={18} aria-hidden="true" /><span>{children}</span></>}

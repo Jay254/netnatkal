@@ -97,7 +97,7 @@ test("the owner sets up the farm; a new worker records deaths; the owner cancels
   await sheet(page).getByLabel("Name").fill("Wanjiru Test");
   await sheet(page).getByText("Farm worker").click();
   await sheet(page).getByLabel("Phone").fill("0711 000 009");
-  await sheet(page).getByLabel("First password").fill("first-password");
+  await sheet(page).getByLabel("Temporary password").fill("first-password");
   await sheet(page).getByRole("button", { name: "Add staff" }).click();
   await expect(person).toBeVisible();
 
@@ -136,12 +136,12 @@ test("the owner sets up the farm; a new worker records deaths; the owner cancels
   await sheet(page).getByRole("button", { name: "Close" }).click();
   await expect(card.getByText(/^50 birds/)).toBeVisible();
 
-  // Turned off: the worker can't get back in.
+  // Disabled: the worker can't get back in.
   await more(page, "Staff");
   await person.click();
-  await sheet(page).getByRole("button", { name: "Turn account off" }).click();
-  await sheet(page).getByRole("button", { name: "Turn off", exact: true }).click();
-  await expect(page.getByRole("row").filter({ has: person })).toContainText("Turned off");
+  await sheet(page).getByRole("button", { name: "Disable account" }).click();
+  await sheet(page).getByRole("button", { name: "Disable", exact: true }).click();
+  await expect(page.getByRole("row").filter({ has: person })).toContainText("Disabled");
 });
 
 test("a lost connection doesn't look like being signed out", async ({ page }) => {

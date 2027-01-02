@@ -15,7 +15,7 @@ export type NavItem = {
 };
 
 export const ROLE_LABELS: Record<Role, string> = { owner: "Owner", manager: "Manager", worker: "Farm worker" };
-export const ROLE_HINTS: Record<Role, string> = { owner: "Sees and changes everything.", manager: "Runs the farm day to day and sells eggs.", worker: "Records farm work. Never sees money." };
+export const ROLE_HINTS: Record<Role, string> = { owner: "Full access", manager: "Daily running · Sales", worker: "Farm records · No money" };
 
 const ALL = ["owner", "manager", "worker"] as const;
 const MANAGERS = ["owner", "manager"] as const;
