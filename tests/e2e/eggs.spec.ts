@@ -185,7 +185,7 @@ test("a customer orders and pays; staff check, pack and hand over", async ({ pag
   const worker = await (await browser.newContext()).newPage();
   await signInTo(worker, WORKER);
   await worker.goto("/farm/orders");
-  await expect(worker.getByText("Nothing to pack.")).toBeVisible(); // not paid as far as the worker may know
+  await expect(worker.getByRole("region", { name: "To pack" })).toContainText("None"); // not paid as far as the worker may know
 
   const manager = await (await browser.newContext()).newPage();
   await signInTo(manager, MANAGER);
@@ -193,13 +193,13 @@ test("a customer orders and pays; staff check, pack and hand over", async ({ pag
   await manager.goto("/farm/orders");
   await manager.getByRole("button", { name: "Check payment" }).click();
   await expect(sheet(manager).getByLabel("M-Pesa code")).toHaveValue("TLT5AB12CD");
-  await sheet(manager).getByRole("button", { name: "I found it: it is paid" }).click();
+  await sheet(manager).getByRole("button", { name: "Confirm paid" }).click();
   await expect(manager.getByRole("button", { name: "Packed" })).toBeVisible();
   await manager.context().close();
 
   await worker.reload();
   await worker.getByRole("button", { name: "Packed" }).click();
-  await expect(worker.getByRole("region", { name: "Ready to collect" })).toContainText("2 trays");
+  await expect(worker.getByRole("region", { name: "Ready" })).toContainText("2 trays");
   await expect(worker.getByText(/KES|TLT5AB12CD/)).toHaveCount(0);
   await worker.getByRole("button", { name: "Hand over" }).click();
   await expect(worker.getByRole("region", { name: "Collected today" })).toContainText("2 trays");
