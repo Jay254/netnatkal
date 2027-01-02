@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ChevronRight, KeyRound, ShieldCheck, UserPlus, UserX } from "lucide-react";
+import { Camera, ChevronRight, KeyRound, ShieldCheck, UserPlus, UserX } from "lucide-react";
 import { editStaffSchema, MIN_PASSWORD, newStaffSchema, setPasswordSchema, type Role } from "@shared/schemas";
 import { Choices, FormError, Submit, TextField } from "@/components/form/Fields";
 import Section from "@/components/form/Section";
@@ -9,17 +9,19 @@ import { ROLE_HINTS, ROLE_LABELS } from "@/components/layout/navigation";
 import { Avatar } from "@/components/page/DataTable";
 import { PageHeader, StatTile, StatTiles } from "@/components/page/Page";
 import { useStaff } from "@/context/session";
+import { photoUrl } from "@/lib/photo";
 import { useLoad } from "@/lib/useLoad";
 import { useSubmit } from "@/lib/useSubmit";
 import { errorMessage, farmApi } from "@/services/api";
 import { toast } from "@/services/toast";
+import PhotoSheet from "./PhotoSheet";
 
-type Member = { id: string; name: string; email: string | null; phone: string | null; role: Role; active: boolean; demo: boolean; mustChangePassword: boolean };
+type Member = { id: string; name: string; email: string | null; phone: string | null; role: Role; active: boolean; demo: boolean; mustChangePassword: boolean; photo: string | null };
 const ROLE_OPTIONS = (["worker", "manager", "owner"] as const).map((value) => ({ value, label: ROLE_LABELS[value], hint: ROLE_HINTS[value] }));
 const JOB_PILL: Record<Role, string> = { owner: "pill-gold", manager: "pill-green", worker: "pill-gray" };
 const PASSWORD_HINT = `Min ${MIN_PASSWORD} characters · Tell them in person · They change it at sign-in`;
 
-function StaffForm({ member, self, onClose, onSaved, onPassword }: { member?: Member; self: boolean; onClose: () => void; onSaved: () => void; onPassword: () => void }) {
+function StaffForm({ member, self, onClose, onSaved, onPassword, onPhoto }: { member?: Member; self: boolean; onClose: () => void; onSaved: () => void; onPassword: () => void; onPhoto: () => void }) {
   const [name, setName] = useState(member?.name ?? "");
   const [role, setRole] = useState<Role | null>(member?.role ?? null);
   const [phone, setPhone] = useState(member?.phone ?? "");
@@ -40,6 +42,7 @@ function StaffForm({ member, self, onClose, onSaved, onPassword }: { member?: Me
   return (
     <Sheet icon={UserPlus} title={member ? `Edit staff · ${member.name}` : "Add staff"} about={member ? ROLE_LABELS[member.role] : "Can sign in once saved"} onClose={onClose}>
       <form className="f-form" onSubmit={save} noValidate>
+        {member && <div className="st-photo"><Avatar name={member.name} size="lg" photo={photoUrl(member.id, member.photo)} /><button type="button" className="f-btn" onClick={onPhoto}><Camera size={18} aria-hidden="true" /> {member.photo ? "Change photo" : "Add a photo"}</button></div>}
         <Section icon={UserPlus} title="Details" done={Boolean(name.trim() && (self || role))}>
           <TextField required label="Name" placeholder="e.g. Jane Wanjiku" value={name} onChange={setName} autoComplete="off" error={errorFor("name")} />
           {!self && <Choices required label="Role" value={role} options={ROLE_OPTIONS} onChange={setRole} error={errorFor("role")} />}
@@ -113,9 +116,9 @@ function TurnOff({ member, onSaved }: { member: Member; onSaved: () => void }) {
 
 /** Staff accounts: only the owner gets here. */
 export default function Staff() {
-  const { user } = useStaff();
+  const { user, signedIn } = useStaff();
   const staff = useLoad<{ staff: Member[] }>(farmApi, "/staff");
-  const [open, setOpen] = useState<{ sheet: "form" | "password"; member?: Member } | null>(null);
+  const [open, setOpen] = useState<{ sheet: "form" | "password" | "photo"; member?: Member } | null>(null);
   const saved = () => {
     setOpen(null);
     void staff.reload();
@@ -143,7 +146,7 @@ export default function Staff() {
                     <tr key={m.id} className={m.active ? "" : "off"}>
                       <td>
                         <div className="dt-person">
-                          <Avatar name={m.name} />
+                          <Avatar name={m.name} photo={photoUrl(m.id, m.photo)} />
                           <div>
                             <button type="button" onClick={() => setOpen({ sheet: "form", member: m })}>{m.name}{m.id === user?.id && " (you)"}</button>
                             <span>{m.phone ?? m.email}</span>
@@ -168,9 +171,17 @@ export default function Staff() {
         )}
       </Loaded>
       {open?.sheet === "form" && (
-        <StaffForm member={open.member} self={open.member?.id === user?.id} onClose={() => setOpen(null)} onSaved={saved} onPassword={() => setOpen({ sheet: "password", member: open.member })} />
+        <StaffForm member={open.member} self={open.member?.id === user?.id} onClose={() => setOpen(null)} onSaved={saved} onPassword={() => setOpen({ sheet: "password", member: open.member })} onPhoto={() => setOpen({ sheet: "photo", member: open.member })} />
       )}
       {open?.sheet === "password" && open.member && <PasswordForm member={open.member} onClose={() => setOpen(null)} onSaved={saved} />}
+      {open?.sheet === "photo" && open.member && (
+        <PhotoSheet
+          name={open.member.name} photo={photoUrl(open.member.id, open.member.photo)}
+          url={open.member.id === user?.id ? "/auth/photo" : `/staff/${open.member.id}/photo`}
+          onClose={() => setOpen(null)}
+          onSaved={(photo) => { if (user && open.member?.id === user.id) signedIn({ ...user, photo }); saved(); }}
+        />
+      )}
     </div>
   );
 }

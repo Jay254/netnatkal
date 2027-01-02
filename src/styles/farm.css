@@ -337,6 +337,29 @@ label.cm-cell.off { cursor: default; opacity: .6; }
 .rp-days-head h2 { margin: 0; font-size: 17px; font-weight: 650; }
 .rp-none { padding: 0 16px 16px; }
 .rp-dash { color: var(--muted); }
+/* My account: one compact card, the avatar and name beside the buttons. */
+.ac-me { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.ac-who { flex: 1 1 220px; min-width: 0; }
+.ac-who h2 { margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 20px; font-weight: 650; }
+.ac-me .f-actions { margin: 0; }
+.ac-photo { position: relative; padding: 0; border: 0; background: none; border-radius: 999px; cursor: pointer; flex-shrink: 0; }
+.ac-photo:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.ac-photo-badge { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 999px; background: var(--green); color: #fff; border: 2px solid var(--surface); }
+.ac-photo-link { min-height: 32px; font-size: 14.5px; }
+/* The two cards line up: same header height whether or not there is a link, same height overall. */
+.ac-grid { align-items: stretch !important; }
+.ac-grid .fa-card-head { min-height: 44px; }
+.ac-grid .fa-card { display: flex; flex-direction: column; }
+.ac-grid .fa-card > .f-actions { margin-top: auto; }
+.ac-devices li { align-items: center; }
+.ac-devices .fa-icon { flex-shrink: 0; }
+.ph-sheet { justify-items: center; text-align: center; }
+.ph-face { padding: 8px 0; }
+.st-photo { display: flex; align-items: center; gap: 14px; }
+.st-photo .f-btn { flex: 0 0 auto; }
+.ph-face .dt-av-xl { width: 160px; height: 160px; font-size: 44px; }
+.ph-sheet .f-actions { width: 100%; justify-content: center; }
+@media (max-width: 600px) { .ac-me .f-actions { flex: 1 1 100%; flex-direction: column; } }
 @media (max-width: 480px) { .rp-wd { display: none; } }
 .fa-days tfoot tr > * { padding: 12px 16px; text-align: right; color: var(--ink); border-bottom: 0; border-top: 2px solid var(--green); background: var(--bg-2); font-weight: 700; }
 .fa-days tfoot .et-n b { font-weight: 750; }

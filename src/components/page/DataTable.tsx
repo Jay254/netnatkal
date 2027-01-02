@@ -4,16 +4,17 @@ import { displayName, initials } from "@/lib/text";
 
 /*
  * Shared pieces for list pages (styles: styles/page.css, .dt-*):
- *   <Avatar>      round initials avatar
+ *   <Avatar>      round initials avatar, or the person's photo when there is one
  *   <PersonCell>  avatar + name (Title-Cased when typed in all caps / all lowercase) + a sub line
  *   <SortHeader>  clickable column header with direction arrow
  *   <TablePager>  "Sales 1–25 of 170" + numbered pages
  */
 
-export function Avatar({ name, size = "md" }: { name?: string | null; size?: "sm" | "md" | "lg" }) {
+export function Avatar({ name, size = "md", photo }: { name?: string | null; size?: "sm" | "md" | "lg" | "xl"; photo?: string | null }) {
   return (
     <span className={`dt-av dt-av-${size}`} aria-hidden="true">
-      {initials(name)}
+      {/* eslint-disable-next-line @next/next/no-img-element -- a small private photo from our own API; next/image would send it through its optimiser */}
+      {photo ? <img src={photo} alt="" className="dt-av-img" /> : initials(name)}
     </span>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "@/lib/router";
 import { LogOut, MoreHorizontal, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { useStaff } from "@/context/session";
+import { photoUrl } from "@/lib/photo";
 import { COMPANY } from "@shared/brand";
 import FarmMark from "@/components/FarmMark";
 import { ROLE_LABELS, findActiveItem, navigationFor } from "./navigation";
@@ -38,6 +39,9 @@ function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
   const allItems = navigationFor(user.role);
   const active = findActiveItem(allItems, location.pathname);
   const name = user.name || "User";
+  const photo = photoUrl(user.id, user.photo);
+  // eslint-disable-next-line @next/next/no-img-element -- a small private photo from our own API; next/image would send it through its optimiser
+  const face = photo ? <img src={photo} alt="" className="av-img" /> : initialsOf(name);
 
   // Mobile: up to 4 tabs, plus "More" when there are extra items.
   const tabs = allItems.length <= 5 ? allItems : allItems.filter((item) => item.tab).slice(0, 4);
@@ -95,7 +99,7 @@ function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
 
           <div className="sidebar-foot">
             <div className="sidebar-user">
-              <div className="av av-sm" style={{ background: "var(--green)" }}>{initialsOf(name)}</div>
+              <div className="av av-sm" style={{ background: "var(--green)" }}>{face}</div>
               <div className="sidebar-user-meta">
                 <b>{name}</b>
                 <span>{ROLE_LABELS[user.role]}</span>
@@ -140,7 +144,7 @@ function Sidebar({ collapsed, onToggleCollapse, onSignOut }: SidebarProps) {
           <div className="drawer nav-drawer" role="dialog" aria-label="Menu">
             <div className="nav-drawer-head">
               <div className="row">
-                <div className="av av-md" style={{ background: "var(--green)" }}>{initialsOf(name)}</div>
+                <div className="av av-md" style={{ background: "var(--green)" }}>{face}</div>
                 <div className="col" style={{ minWidth: 0 }}>
                   <b className="nav-drawer-name">{name}</b>
                   <span className="muted" style={{ fontSize: 12 }}>{ROLE_LABELS[user.role]}</span>

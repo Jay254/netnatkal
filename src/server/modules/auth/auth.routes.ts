@@ -4,11 +4,13 @@ import type { FastifyInstance } from 'fastify';
 import { changePasswordSchema, newPassword, signInSchema } from '@shared/schemas';
 import { normalizeEmail, normalizePhone } from '@shared/phone';
 import { attemptLimiter } from '@server/lib/attempts';
+import { deviceName } from '@server/lib/device';
 import { HttpError, read } from '@server/lib/http';
-import { ANY_STAFF, staffSessions, type SignedInStaff } from '@server/middleware/access';
+import { ANY_STAFF, photoVersion, staffSessions, type SignedInStaff } from '@server/middleware/access';
 import { audit } from '@server/services/audit';
 import { isMailConfigured, sendPasswordResetCode } from '@server/services/mail';
 import prisma from '@server/services/prisma';
+import { removePhoto, savePhoto } from '@server/modules/staff/photo';
 
 const MINUTE = 60_000;
 const CODE_TTL_MS = 5 * MINUTE;
@@ -26,7 +28,7 @@ const codeRequests = attemptLimiter('reset-request', 3, 15 * MINUTE);
 const NO_ACCOUNT_HASH = bcrypt.hashSync(crypto.randomUUID(), 10);
 
 const text = (v: unknown) => (typeof v === 'string' ? v : '');
-const publicStaff = ({ id, name, email, phone, role, mustChangePassword }: SignedInStaff) => ({ id, name, email, phone, role, mustChangePassword });
+const publicStaff = ({ id, name, email, phone, role, mustChangePassword, photo }: SignedInStaff) => ({ id, name, email, phone, role, mustChangePassword, photo });
 
 const open = { config: { access: 'public' } } as const;
 const signedIn = { config: { access: ANY_STAFF, beforePasswordChange: true } } as const;
@@ -39,7 +41,7 @@ export default async function authRoutes(app: FastifyInstance) {
     const key = `${req.ip}|${login ?? identifier}`;
     if (await loginFailures.blocked(key)) throw new HttpError(429, 'Too many wrong passwords. Try again in 15 minutes, or reset your password.');
 
-    const staff = login ? await prisma.staff.findUnique({ where: isEmail ? { email: login } : { phone: login } }) : null;
+    const staff = login ? await prisma.staff.findUnique({ where: isEmail ? { email: login } : { phone: login }, include: { photo: { select: { updatedAt: true } } } }) : null;
     const matches = await bcrypt.compare(password, staff?.password ?? NO_ACCOUNT_HASH);
     if (!staff || !matches) {
       await loginFailures.fail(key);
@@ -50,10 +52,56 @@ export default async function authRoutes(app: FastifyInstance) {
     await loginFailures.clear(key);
     await staffSessions.start(req, res, staff.id);
     await audit(prisma, req, { action: 'Signed in', by: { staffId: staff.id, name: staff.name } });
-    return { user: publicStaff(staff) };
+    return { user: publicStaff({ ...staff, photo: photoVersion(staff.photo) }) };
   });
 
   app.get('/session', signedIn, async (req) => ({ user: publicStaff(req.staff) }));
+
+  /**
+   * The signed-in person's own account: since when, and every sign-in still open, newest use first. A session's id is the
+   * hash of its cookie, which can't be turned back into the cookie, and only ever acts on this person's own sessions.
+   */
+  app.get('/account', signedIn, async (req) => {
+    const here = staffSessions.idOf(req);
+    const [staff, sessions] = await Promise.all([
+      prisma.staff.findUniqueOrThrow({ where: { id: req.staff.id }, select: { createdAt: true } }),
+      prisma.staffSession.findMany({ where: { staffId: req.staff.id, expiresAt: { gt: new Date() } }, orderBy: { lastUsedAt: 'desc' }, select: { id: true, userAgent: true, createdAt: true, lastUsedAt: true } }),
+    ]);
+    return {
+      since: staff.createdAt,
+      devices: sessions.map((s) => ({ id: s.id, name: deviceName(s.userAgent), signedInAt: s.createdAt, lastUsedAt: s.lastUsedAt, current: s.id === here })),
+    };
+  });
+
+  /** Signs out one of your own devices. The one you are using is signed out with Sign out instead. */
+  app.delete<{ Params: { id: string } }>('/sessions/:id', signedIn, async (req) => {
+    const { id } = req.params;
+    if (id === staffSessions.idOf(req)) throw new HttpError(409, 'This is the device you are using. Use Sign out instead.');
+    await prisma.$transaction(async (tx) => {
+      const session = await tx.staffSession.findFirst({ where: { id, staffId: req.staff.id }, select: { userAgent: true } });
+      if (!session) throw new HttpError(404, 'That device is already signed out');
+      await tx.staffSession.delete({ where: { id } });
+      await audit(tx, req, { action: 'Signed out a device', description: deviceName(session.userAgent), entity: 'staff', entityId: req.staff.id });
+    });
+    staffSessions.forget();
+    return { message: 'Signed out' };
+  });
+
+  /** Ends every sign-in of this person except the one asking, e.g. after losing a phone. */
+  app.post('/sign-out-others', signedIn, async (req) => {
+    const here = staffSessions.idOf(req);
+    const { id } = req.staff;
+    const ended = await prisma.$transaction(async (tx) => {
+      const { count } = await tx.staffSession.deleteMany({ where: { staffId: id, ...(here && { id: { not: here } }) } });
+      await audit(tx, req, { action: 'Signed out other devices', description: `${count} ended`, entity: 'staff', entityId: id });
+      return count;
+    });
+    staffSessions.forget();
+    return { ended };
+  });
+
+  app.put('/photo', signedIn, async (req) => savePhoto(req, req.staff.id));
+  app.delete('/photo', signedIn, async (req) => removePhoto(req, req.staff.id));
 
   // Public, so signing out also works when the session has already ended.
   app.post('/logout', open, async (req, res) => {

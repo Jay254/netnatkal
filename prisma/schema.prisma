@@ -37,6 +37,7 @@ model Staff {
 
   sessions       StaffSession[]
   passwordResets PasswordReset[]
+  photo          StaffPhoto?
   prices         Price[]
   countingModes  CountingMode[]
   flockEvents    FlockEvent[]    @relation("enteredBy")
@@ -70,14 +71,26 @@ model Staff {
 
 /// A signed-in phone or computer. The id is a hash of the cookie, so this table can't be used to sign in.
 model StaffSession {
-  id        String   @id
-  staffId   String   @map("staff_id")
-  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
-  expiresAt DateTime @map("expires_at")
-  createdAt DateTime @default(now()) @map("created_at")
+  id         String   @id
+  staffId    String   @map("staff_id")
+  staff      Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  userAgent  String?  @map("user_agent") // the browser's own description, for "Chrome on Windows"
+  lastUsedAt DateTime @default(now()) @map("last_used_at") // updated at most every few minutes
 
   @@index([staffId])
   @@map("staff_sessions")
+}
+
+/// A staff member's photo: one small square JPEG, shown instead of their initials.
+model StaffPhoto {
+  staffId   String   @id @map("staff_id")
+  staff     Staff    @relation(fields: [staffId], references: [id], onDelete: Cascade)
+  image     Bytes
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("staff_photos")
 }
 
 model PasswordReset {

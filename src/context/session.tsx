@@ -68,7 +68,8 @@ function makeSession<User>(api: AxiosInstance) {
   return [Provider, useSession] as const;
 }
 
-export type StaffUser = { id: string; name: string; email: string | null; phone: string | null; role: Role; mustChangePassword: boolean };
+/** `photo` is the photo's version, for photoUrl, or null when they have none. */
+export type StaffUser = { id: string; name: string; email: string | null; phone: string | null; role: Role; mustChangePassword: boolean; photo: string | null };
 export type CustomerUser = { name: string; phone: string };
 
 export const [StaffProvider, useStaff] = makeSession<StaffUser>(farmApi);

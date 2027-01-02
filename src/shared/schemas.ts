@@ -52,6 +52,8 @@ const CAN_SIGN_IN = { error: "Enter a phone number or an email, so they can sign
 export const newStaffSchema = staffFields.extend({ password: newPassword }).refine(canSignIn, CAN_SIGN_IN);
 export const editStaffSchema = staffFields.extend({ active: z.boolean() }).refine(canSignIn, CAN_SIGN_IN);
 export const setPasswordSchema = z.object({ password: newPassword });
+/** A staff photo: a small square JPEG the browser made, as base64. 200,000 characters is about 150 KB. */
+export const photoSchema = z.object({ image: z.string({ error: "Choose a photo" }).min(100, "Choose a photo").max(200_000, "That photo is too big. Choose another.") });
 
 // ── Customers ──
 const EASY_PIN = /^(\d)\1{5}$/;
