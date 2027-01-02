@@ -14,7 +14,6 @@ import { useSubmit } from "@/lib/useSubmit";
 import { uuid } from "@/lib/uuid";
 import { farmApi } from "@/services/api";
 import { toast } from "@/services/toast";
-import { Demo } from "./Badges";
 import CancelEntry from "./CancelEntry";
 import { kes } from "./flock-types";
 import { DayRange, useDays } from "./parts";
@@ -41,12 +40,12 @@ function ExpenseForm({ suppliers, onClose, onSaved }: { suppliers: List["supplie
     }
   };
   return (
-    <Sheet icon={Receipt} title="Record an expense" onClose={onClose}>
+    <Sheet icon={Receipt} title="Add expense" onClose={onClose}>
       <form className="f-form" onSubmit={save} noValidate>
-        <Section icon={Receipt} title="The expense" done={Boolean(amount && category && what.trim())}>
-          <NumberField required half label="How much?" unit="KES" step={100} value={amount} onChange={setAmount} error={errorFor("amount")} />
-          <SelectField required half label="What kind?" value={category} onChange={setCategory} error={errorFor("category")}><option value="">Choose</option>{EXPENSE_KINDS.map((k) => <option key={k}>{k}</option>)}</SelectField>
-          <TextField required label="What was it for?" placeholder="e.g. Two bags of layers mash" value={what} onChange={setWhat} maxLength={120} error={errorFor("what")} />
+        <Section icon={Receipt} title="Expense" done={Boolean(amount && category && what.trim())}>
+          <NumberField required half label="Amount" unit="KES" step={100} value={amount} onChange={setAmount} error={errorFor("amount")} />
+          <SelectField required half label="Type" value={category} onChange={setCategory} error={errorFor("category")}><option value="">Choose</option>{EXPENSE_KINDS.map((k) => <option key={k}>{k}</option>)}</SelectField>
+          <TextField required label="Description" placeholder="e.g. Two bags of layers mash" value={what} onChange={setWhat} maxLength={120} error={errorFor("what")} />
         </Section>
         <Section icon={Banknote} title="Payment" done={Boolean(paidFrom)}>
           <Choices required label="Paid from" value={paidFrom} onChange={setPaidFrom} options={PAID_FROM.map((p) => ({ value: p, label: PAID_FROM_LABELS[p] }))} error={errorFor("paidFrom")} />
@@ -66,7 +65,7 @@ export default function Expenses() {
   const [adding, setAdding] = useState(false);
   return (
     <div className="fa">
-      <PageHeader title="Expenses" subtitle="Money the farm spent. Bills for orders come here by themselves when you pay them." actions={<button type="button" className="f-btn f-btn-main" onClick={() => setAdding(true)}><Plus size={19} aria-hidden="true" /> Record an expense</button>} />
+      <PageHeader title="Expenses" subtitle="Money spent · Paid supplier bills added automatically" actions={<button type="button" className="f-btn f-btn-main" onClick={() => setAdding(true)}><Plus size={19} aria-hidden="true" /> Add expense</button>} />
       <DayRange state={range} />
       <Loaded state={list}>
         {({ expenses }) => {
@@ -77,28 +76,28 @@ export default function Expenses() {
           return (
             <>
               <StatTiles cols={4}>
-                <StatTile label="Spent" icon={Receipt} tone="gold" value={kes(all)} hint={`${standing.length} ${standing.length === 1 ? "expense" : "expenses"}`} />
+                <StatTile label="Spent" icon={Receipt} tone="gold" value={kes(all)} hint={`Count: ${standing.length}`} />
                 <StatTile label="Cash box" icon={Banknote} tone="teal" value={from("cash")} /><StatTile label="M-Pesa" icon={Smartphone} tone="green" value={from("mpesa")} /><StatTile label="Bank" icon={Landmark} tone="navy" value={from("bank")} />
               </StatTiles>
               <div className="fa-lead-grid">
-                <Card title="Every expense">
-                  {expenses.length === 0 ? <Blank icon={Receipt} title="Nothing spent in these days" /> : (
+                <Card title="Expenses">
+                  {expenses.length === 0 ? <Blank icon={Receipt} title="No expenses for these days" /> : (
                     <ol className="fe-entries">
                       {expenses.map((e) => (
                         <li key={e.id} className={e.voided ? "off" : ""}>
                           <span className="fa-icon"><Receipt size={20} aria-hidden="true" /></span>
                           <div>
                             <p className="fe-title"><b>{e.what}</b><b>{kes(e.amount)}</b></p>
-                            <p className="fa-small">{e.category}, {PAID_FROM_LABELS[e.paidFrom]}{e.supplier && `, ${e.supplier}`}</p>
-                            <p className="fa-small">{formatDay(e.happenedAt)}, {e.enteredBy} {e.demo && <Demo />}</p>
-                            {e.voided ? <p className="fa-small"><b>Cancelled</b>{e.voided.by && ` by ${e.voided.by}`}: {e.voided.reason}</p> : <CancelEntry url={`/expenses/${e.id}/void`} onDone={() => void list.reload()} />}
+                            <p className="fa-small">{e.category} · {PAID_FROM_LABELS[e.paidFrom]}{e.supplier && ` · ${e.supplier}`}</p>
+                            <p className="fa-small">{formatDay(e.happenedAt)} · {e.enteredBy}</p>
+                            {e.voided ? <p className="fa-small"><b>Cancelled:</b>{e.voided.by && ` ${e.voided.by} ·`} {e.voided.reason}</p> : <CancelEntry url={`/expenses/${e.id}/void`} onDone={() => void list.reload()} />}
                           </div>
                         </li>
                       ))}
                     </ol>
                   )}
                 </Card>
-                {kinds.length > 0 && <Card title="Where it went"><ShareList rows={kinds.map((x) => ({ label: x.k, value: x.n }))} total={all} format={kes} /></Card>}
+                {kinds.length > 0 && <Card title="By type"><ShareList rows={kinds.map((x) => ({ label: x.k, value: x.n }))} total={all} format={kes} /></Card>}
               </div>
             </>
           );
