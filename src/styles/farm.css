@@ -374,6 +374,25 @@ label.cm-cell.off { cursor: default; opacity: .6; }
 .at-end { flex-shrink: 0; display: grid; justify-items: end; }
 .ac > .fa-log, .ac > .f-btn { margin: 0 16px 16px; }
 .ac .fa-log { max-height: none; }
+/* Activity: filters on one row, entries that open for details, repeats folded into one row. */
+.al-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 16px 16px 8px; }
+.al-filters > * { margin: 0; }
+.al-filters .f-field { flex: 0 1 220px; }
+.al-filters .dt-toolbar { flex: 1 1 240px; padding: 0; border: 0; margin: 0; }
+.al-filters .dt-toolbar .f-input { width: 100%; max-width: none; }
+@media (max-width: 600px) { .al-filters .f-field { flex: 1 1 100%; } }
+.fa-log .al-pill { display: inline-block; margin-left: 6px; vertical-align: 1px; font-size: 12px; color: var(--ink-2); }
+.fa-log .al-entry details summary { cursor: pointer; list-style: none; }
+.fa-log .al-entry details summary::-webkit-details-marker { display: none; }
+.fa-log .al-entry details[open] > summary span { color: var(--ink); }
+.fa-log .al-group > details > summary span::after { content: ' ▾'; color: var(--muted); }
+.fa-log .al-group ul { margin: 6px 0 0; }
+.fa-log .al-group ul .al-entry { border-top: 1px dashed var(--border); }
+.al-more { margin: 6px 0 0; display: grid; gap: 4px; font-size: 14px; }
+.al-more div { display: flex; gap: 8px; }
+.al-more dt { min-width: 96px; color: var(--ink-2); }
+.al-more dd { margin: 0; overflow-wrap: anywhere; }
+.al-more-row { display: flex; align-items: center; gap: 12px; margin: 0 16px 16px; }
 
 /* Taking the money is always in reach, however long the form gets */
 @media (min-width: 1000px) { .sl-pay { padding-bottom: 0; } .sl-pay .f-form > :last-child { position: sticky; bottom: 0; z-index: 1; margin: 0 -20px; padding: 14px 20px 18px; border-top: 1px solid var(--border); border-radius: 0 0 15px 15px; background: var(--surface); } }

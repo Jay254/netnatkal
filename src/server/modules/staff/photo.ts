@@ -22,7 +22,7 @@ export async function savePhoto(req: FastifyRequest, staffId: string) {
     const staff = await tx.staff.findUnique({ where: { id: staffId }, select: { name: true } });
     if (!staff) throw new HttpError(404, 'That staff member was not found');
     const saved = await tx.staffPhoto.upsert({ where: { staffId }, create: { staffId, image }, update: { image }, select: { updatedAt: true } });
-    await audit(tx, req, { action: staffId === req.staff.id ? 'Changed own photo' : 'Changed staff photo', description: staff.name, entity: 'staff', entityId: staffId });
+    await audit(tx, req, { action: staffId === req.staff.id ? 'Changed own photo' : 'Changed staff photo', description: staffId === req.staff.id ? undefined : staff.name, entity: 'staff', entityId: staffId });
     return saved;
   });
   staffSessions.forget();
@@ -34,7 +34,7 @@ export async function removePhoto(req: FastifyRequest, staffId: string) {
     const staff = await tx.staff.findUnique({ where: { id: staffId }, select: { name: true } });
     if (!staff) throw new HttpError(404, 'That staff member was not found');
     const { count } = await tx.staffPhoto.deleteMany({ where: { staffId } });
-    if (count) await audit(tx, req, { action: staffId === req.staff.id ? 'Removed own photo' : 'Removed staff photo', description: staff.name, entity: 'staff', entityId: staffId });
+    if (count) await audit(tx, req, { action: staffId === req.staff.id ? 'Removed own photo' : 'Removed staff photo', description: staffId === req.staff.id ? undefined : staff.name, entity: 'staff', entityId: staffId });
   });
   staffSessions.forget();
   return { photo: null };

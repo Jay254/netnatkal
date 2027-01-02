@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { COMPANY_FILE } from '@shared/brand';
-import { addDays, dayStart, farmDay } from '@shared/time';
+import { addDays, dayStart, farmDay, formatDay } from '@shared/time';
 import { HttpError } from '@server/lib/http';
 import { range } from '@server/lib/range';
 import { OWNER, OWNER_MANAGER } from '@server/middleware/access';
@@ -99,7 +99,10 @@ export async function reportRoutes(app: FastifyInstance) {
     const today = farmDay();
     const { from, to } = range(req.query, today, today);
     const file = await reportWorkbook(from, to);
-    await audit(prisma, req, { action: 'Downloaded the Excel report', description: from === to ? from : `${from} to ${to}` });
+    // "1 Dec – 30 Dec 2026": the first day's year only when the days cross into a new year.
+    const day = (d: string) => formatDay(dayStart(d));
+    const days = from === to ? day(from) : `${from.slice(0, 4) === to.slice(0, 4) ? day(from).replace(/ \d{4}$/, '') : day(from)} – ${day(to)}`;
+    await audit(prisma, req, { action: 'Downloaded the Excel report', description: days });
     return res
       .header('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
       .header('content-disposition', `attachment; filename="${COMPANY_FILE}_Farm_Report_${from}_to_${to}.xlsx"`)

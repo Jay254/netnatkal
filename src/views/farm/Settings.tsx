@@ -13,6 +13,7 @@ import { useLoad } from "@/lib/useLoad";
 import { useSubmit } from "@/lib/useSubmit";
 import { farmApi } from "@/services/api";
 import { toast } from "@/services/toast";
+import { ActivityList, type Activity } from "./ActivityList";
 import { kes } from "./flock-types";
 
 type Price = { perCrate: number; perLooseEgg: number; effectiveFrom: string };
@@ -20,7 +21,6 @@ type Prices = { current: Price | null; history: (Price & { id: string; setBy: st
 type Business = { name: string; phone: string | null; location: string | null; kraPin: string | null; till: string | null; vetName: string | null; vetPhone: string | null };
 type Mode = "whole_farm" | "per_group";
 type Counting = { current: Mode; changes: { mode: Mode; fromDate: string; setBy: string | null }[] };
-export type Activity = { events: { id: string; at: string; who: string | null; customer: boolean; action: string; description: string | null }[] };
 
 const MODES: Record<Mode, string> = { whole_farm: "Whole farm together", per_group: "Each group separately" };
 
@@ -124,27 +124,6 @@ const Card = ({ title, icon: Icon, action, onAction, children }: { title: string
 );
 
 const NOT_SET = <span className="fa-missing">Not filled in yet</span>;
-const timeOf = (iso: string) => new Date(iso).toLocaleTimeString("en-KE", { timeZone: "Africa/Nairobi", hour: "2-digit", minute: "2-digit" });
-
-/** The latest changes, one heading per day. */
-export function ActivityList({ events }: Activity) {
-  const days = [...new Set(events.map((e) => formatDay(e.at)))];
-  return (
-    <div className="fa-log" tabIndex={0} role="group" aria-label="Latest changes">
-      {days.map((day) => (
-        <section key={day}>
-          <h3>{day}</h3>
-          <ul>
-            {events.filter((e) => formatDay(e.at) === day).map((e) => (
-              <li key={e.id}><time>{timeOf(e.at)}</time><p><b>{e.who ?? "Server"}</b>{e.customer && " (customer)"} <span>{e.action}{e.description && `: ${e.description}`}</span></p></li>
-            ))}
-          </ul>
-        </section>
-      ))}
-    </div>
-  );
-}
-
 /** Owner only. Shows how things are set; changing one opens its form. */
 export default function Settings() {
   const prices = useLoad<Prices>(farmApi, "/settings/price");

@@ -267,5 +267,5 @@ test("the owner changes the egg price", async ({ page }) => {
   await page.getByRole("button", { name: "One tray (30 eggs): 10 more" }).click();
   await expect(page.getByLabel("One tray (30 eggs)", { exact: true })).toHaveValue("430");
   await page.getByRole("button", { name: "Save price" }).click();
-  await expect(page.getByLabel("Latest changes").getByText("Set the egg price: KES 430 a tray, KES 14 an egg").first()).toBeVisible();
+  await expect(page.getByLabel("Latest changes").getByText("Set the egg price · KES 430 a tray, KES 14 an egg").first()).toBeVisible();
 });
