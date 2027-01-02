@@ -29,7 +29,7 @@ async function checkForms(page: Page, smallest: number) {
     ["/farm", [/Record dead birds/]], ["/farm/flock", ["Add a place"]], ["/farm/flock", ["Add a group"]], ["/farm/staff", ["Add staff"]],
     ["/farm/health", ["Medicines", "Add a medicine", "Add a time"]], ["/farm/health", ["Batches", "Add a batch"]], ["/farm/settings", ["Change price"]], ["/farm/settings", ["Change details"]],
     ["/farm/customers", ["Add a customer"]], ["/farm/stores", ["Record supplies"]], ["/farm/stores", ["Add to the list"]], ["/farm/buying", ["Order supplies"]],
-    ["/farm/suppliers", ["Add a supplier"]], ["/farm/sales", ["Count and close the day"]], ["/farm/expenses", ["Record an expense"]], ["/farm/attendance", ["Correct a day"]],
+    ["/farm/suppliers", ["Add a supplier"]], ["/farm/sales", ["Close the day"]], ["/farm/expenses", ["Record an expense"]], ["/farm/attendance", ["Correct a day"]],
   ];
   for (const [path, taps] of FORMS) {
     await page.goto(path);

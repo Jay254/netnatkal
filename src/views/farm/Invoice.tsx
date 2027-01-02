@@ -32,10 +32,10 @@ function GiveBack({ sale, onClose, onSaved }: { sale: Sale; onClose: () => void;
     }
   };
   return (
-    <Sheet icon={Undo2} title="Cancel this sale" about={`${invoiceNo(sale.number)}, ${kes(sale.total)}`} onClose={onClose}>
+    <Sheet icon={Undo2} title="Cancel sale" about={`${invoiceNo(sale.number)} · ${kes(sale.total)}`} onClose={onClose}>
       <form className="f-form" onSubmit={save} noValidate>
         <p className="fa-note">You give back {sale.payments.map((p) => `${kes(p.amount)} ${p.method === "cash" ? "in cash" : "by M-Pesa"}`).join(" and ")}. The app doesn&apos;t send money: do that yourself. The sale stays in the history.</p>
-        {sale.collectedAt && <Choices required label="Did the eggs come back?" value={back} onChange={setBack} options={[{ value: "yes", label: "Yes", hint: "They go into the store" }, { value: "no", label: "No" }]} error={errorFor("eggsBack")} />}
+        {sale.collectedAt && <Choices required label="Eggs returned?" value={back} onChange={setBack} options={[{ value: "yes", label: "Yes", hint: "Back into store" }, { value: "no", label: "No" }]} error={errorFor("eggsBack")} />}
         <TextField required label="Why?" placeholder="e.g. Wrong number of trays" value={reason} onChange={setReason} error={errorFor("reason")} />
         <FormError>{otherError("reason", "eggsBack")}</FormError>
         <Submit busy={busy}>Give back {kes(sale.total)}</Submit>
@@ -59,7 +59,7 @@ export default function Invoice() {
           const { trays, loose } = splitEggs(s.eggs);
           const text = [
             `${business.name}: invoice ${invoiceNo(s.number)}`, `${formatEggs(s.eggs)} for ${kes(s.total)}`,
-            ...s.payments.map((p) => `Paid ${kes(p.amount)} by ${METHODS[p.method]}${p.code ? ` (${p.code})` : ""}`),
+            ...s.payments.map((p) => `Paid: ${kes(p.amount)} · ${METHODS[p.method]}${p.code ? ` · ${p.code}` : ""}`),
             `${formatMoment(s.paidAt ?? s.enteredAt)}`, "Thank you!", ...(business.phone ? [business.phone] : []),
           ].join("\n");
           const to = s.customerPhone ? `254${s.customerPhone.slice(1)}` : "";
@@ -79,13 +79,13 @@ export default function Invoice() {
                   <dl className="fa-facts">
                     <div><dt>{s.channel === "online" ? "Ordered online" : "Sold"}</dt><dd>{formatMoment(s.happenedAt)}{s.enteredBy && <small>by {s.enteredBy}</small>}</dd></div>
                     {s.collectedAt && <div><dt>Handed over</dt><dd>{formatMoment(s.collectedAt)}{s.handedOverBy && <small>by {s.handedOverBy}</small>}</dd></div>}
-                    {s.payments.filter((p) => p.method === "mpesa").map((p) => <div key={p.id}><dt>Code {p.code}</dt><dd>{p.verified ? `Checked${p.verified.by ? ` by ${p.verified.by}` : ""}` : "Not checked on the Till yet"}</dd></div>)}
+                    {s.payments.filter((p) => p.method === "mpesa").map((p) => <div key={p.id}><dt>Code {p.code}</dt><dd>{p.verified ? `Till check: ${p.verified.by ?? "done"}` : "Till check: pending"}</dd></div>)}
                     {s.discount > 0 && <div><dt>Discount</dt><dd>{kes(s.discount)}<small>{s.discountReason}</small></dd></div>}
                     {s.overrideReason && <div><dt>More than was free</dt><dd>{s.overrideReason}</dd></div>}
                     {s.note && <div><dt>Note</dt><dd>{s.note}</dd></div>}
                     {s.ended && <div><dt>Cancelled</dt><dd>{formatMoment(s.ended.at)}<small>{s.ended.by && `${s.ended.by}: `}{s.ended.reason}</small></dd></div>}
                   </dl>
-                  {user?.role === "owner" && s.paidAt && s.status !== "voided" && !s.demo && <button type="button" className="f-link" onClick={() => setUndoing(true)}>Cancel this sale and give the money back</button>}
+                  {user?.role === "owner" && s.paidAt && s.status !== "voided" && !s.demo && <button type="button" className="f-link" onClick={() => setUndoing(true)}>Cancel sale and refund</button>}
                 </Card>
               </div>
               {undoing && <GiveBack sale={s} onClose={() => setUndoing(false)} onSaved={() => { setUndoing(false); void loaded.reload(); }} />}

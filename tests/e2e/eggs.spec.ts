@@ -147,17 +147,17 @@ test("the manager sells at the farm, and the owner gives the money back", async 
   await sheet(page).getByRole("link", { name: /invoice/ }).click();
   await expect(page.getByRole("article", { name: /Invoice NAT-/ })).toContainText("TLT4XK81QP");
   await expect(page.getByRole("link", { name: "Send on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\//);
-  await expect(page.getByRole("button", { name: /Cancel this sale/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Cancel sale and refund/ })).toHaveCount(0);
 
   const owner = await (await browser.newContext()).newPage();
   await signInTo(owner, OWNER);
   await owner.goto("/farm/eggs");
   await expect(panel(owner).locator(".es-trays")).toHaveText("166 trays + 19 eggs");
   await owner.goto("/farm/sales");
-  await owner.getByRole("listitem").filter({ hasText: "TLT4XK81QP" }).getByRole("button", { name: "It is there" }).click();
+  await owner.getByRole("listitem").filter({ hasText: "TLT4XK81QP" }).getByRole("button", { name: "Confirm" }).click();
   await expect(owner.getByText("M-Pesa codes to check")).toHaveCount(0);
   await owner.goto(new URL(page.url()).pathname);
-  await owner.getByRole("button", { name: /Cancel this sale/ }).click();
+  await owner.getByRole("button", { name: /Cancel sale and refund/ }).click();
   await sheet(owner).getByText("Yes", { exact: true }).click();
   await sheet(owner).getByLabel("Why?").fill("Brought back");
   await sheet(owner).getByRole("button", { name: /^Give back KES/ }).click();
@@ -244,14 +244,14 @@ test("supplies are ordered, received and paid once; the cash box is counted", as
   await page.goto("/farm/close"); // where it used to be
   await expect(page).toHaveURL(/\/farm\/sales$/);
   const box = page.getByRole("region", { name: "Cash box" });
-  await expect(box).toContainText("Never counted before");
-  await box.getByRole("button", { name: "Count and close the day" }).click();
-  await sheet(page).getByLabel("Cash you counted", { exact: true }).fill("5000");
-  await sheet(page).getByLabel("How much are you taking out?", { exact: true }).fill("4000");
+  await expect(box).toContainText("Last count: none");
+  await box.getByRole("button", { name: "Close the day" }).click();
+  await sheet(page).getByLabel("Cash counted", { exact: true }).fill("5000");
+  await sheet(page).getByLabel("Taken out", { exact: true }).fill("4000");
   await sheet(page).getByRole("button", { name: "Close the day" }).click();
   await expect(sheet(page)).toHaveCount(0);
   await expect(box.locator(".cb-sum")).toContainText("KES 1,000");
-  await box.getByText("How it adds up, and earlier counts").click();
+  await box.getByText("Breakdown and earlier counts").click();
   await expect(box.getByRole("row", { name: /KES 5,000 First count/ })).toBeVisible();
 
   await page.goto("/farm/attendance");
